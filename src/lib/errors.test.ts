@@ -49,9 +49,9 @@ describe('mapViolation', () => {
     expect(new Set(messages).size).toBe(all.length)
   })
 
-  it('explains that start and end must be different for INVALID_RANGE', () => {
+  it('explains that the end must be after the start for INVALID_RANGE', () => {
     expect(mapViolation({ rule: 'INVALID_RANGE' }).message).toBe(
-      'Start and end times must be different.',
+      'End time must be after the start time.',
     )
   })
 

@@ -1,6 +1,15 @@
 import { useState, type SyntheticEvent } from 'react'
 import { mapViolation } from '@/lib/errors'
-import { canModify, isSlotInPast, normalizeBookingInput, validateBooking } from '@/lib/rules'
+import {
+  availableEnds,
+  availableStarts,
+  canModify,
+  isSlotInPast,
+  normalizeBookingInput,
+  validateBooking,
+  type RuleViolation,
+  type ValidateContext,
+} from '@/lib/rules'
 import { generateSlots } from '@/lib/time'
 import type { Booking, BookingInput, Clock } from '@/lib/types'
 
@@ -30,6 +39,11 @@ function nextEnd(start: string): string {
   return SLOTS.find((slot) => slot.start === start)?.end ?? SLOTS[0].end
 }
 
+/** The longest valid booking from `start`; 30 minutes when none is valid, so the error shows. */
+function lastAvailableEnd(date: string, start: string, context: ValidateContext): string {
+  return availableEnds(date, start, context).at(-1) ?? nextEnd(start)
+}
+
 function isSameInput(a: BookingInput, b: BookingInput | null): boolean {
   return (
     b !== null && a.date === b.date && a.start === b.start && a.end === b.end && a.title === b.title
@@ -45,10 +59,10 @@ export function useBookingForm({
   error,
   onSubmit,
 }: UseBookingFormParams) {
+  const context = { existing, clock, excludeId: mode === 'edit' ? booking?.id : undefined }
   const [start, setStart] = useState(() => booking?.start ?? defaultStart(date, clock))
-  const [end, setEnd] = useState(() => booking?.end ?? nextEnd(start))
+  const [end, setEnd] = useState(() => booking?.end ?? lastAvailableEnd(date, start, context))
   const [title, setTitle] = useState(booking?.title ?? '')
-  const [attempted, setAttempted] = useState(false)
   // The input that was just sent. The list refresh that follows a save contains it, so it would
   // otherwise be reported as an overlap with itself while the dialog is still closing.
   const [submitted, setSubmitted] = useState<BookingInput | null>(null)
@@ -60,29 +74,27 @@ export function useBookingForm({
     end,
     ...(title.trim() ? { title: title.trim() } : {}),
   })
-  const violation = validateBooking(input, {
-    existing,
-    clock,
-    excludeId: mode === 'edit' ? booking?.id : undefined,
-  })
+  // A reversed range is an error here, not something to swap silently.
+  const violation: RuleViolation | null =
+    end <= start ? { rule: 'INVALID_RANGE' } : validateBooking(input, context)
   const localError = readOnly
     ? READ_ONLY_MESSAGE
-    : attempted && violation && !isSameInput(input, submitted)
+    : violation && !isSameInput(input, submitted)
       ? mapViolation(violation).message
       : null
   const message = localError ?? error
+  const canSubmit = !violation && !readOnly
 
   function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault()
-    setAttempted(true)
-    if (violation || readOnly) return
+    if (!canSubmit) return
     setSubmitted(input)
     onSubmit(input)
   }
 
   function handleStartChange(value: string) {
     setStart(value)
-    if (end <= value) setEnd(nextEnd(value))
+    setEnd(lastAvailableEnd(date, value, context))
   }
 
   return {
@@ -94,6 +106,9 @@ export function useBookingForm({
     handleStartChange,
     handleSubmit,
     readOnly,
+    canSubmit,
+    availableStarts: availableStarts(date, end, context),
+    availableEnds: availableEnds(date, start, context),
     localError,
     message,
   }

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  availableEnds,
+  availableStarts,
+  canCreateOn,
   canModify,
   checkModifiable,
   findConflict,
@@ -251,5 +254,65 @@ describe('read-only bookings', () => {
   it('checkModifiable returns READ_ONLY for started bookings, null otherwise', () => {
     expect(checkModifiable(today('10:00', '11:00'), clock)).toEqual({ rule: 'READ_ONLY' })
     expect(checkModifiable(today('10:30', '11:00'), clock)).toBeNull()
+  })
+})
+
+describe('canCreateOn', () => {
+  it('is false for past dates', () => {
+    expect(canCreateOn(YESTERDAY, clock)).toBe(false)
+  })
+  it('is true for today while a slot has not started, and for future dates', () => {
+    expect(canCreateOn(TODAY, clock)).toBe(true)
+    expect(canCreateOn(TOMORROW, clock)).toBe(true)
+  })
+  it('is false for today once the last slot (17:30) has started', () => {
+    expect(canCreateOn(TODAY, clockAt(2026, 6, 15, 17, 29))).toBe(true)
+    expect(canCreateOn(TODAY, clockAt(2026, 6, 15, 17, 30))).toBe(false)
+    expect(canCreateOn(TODAY, clockAt(2026, 6, 15, 20, 0))).toBe(false)
+  })
+})
+
+describe('availableEnds / availableStarts', () => {
+  const ctx = (existing: Booking[] = [], excludeId?: string) => ({ existing, clock, excludeId })
+
+  it('offers ends from 30 minutes up to 2 hours after the start', () => {
+    expect(availableEnds(TOMORROW, '10:00', ctx())).toEqual(['10:30', '11:00', '11:30', '12:00'])
+  })
+  it('stops at the end of the working day', () => {
+    expect(availableEnds(TOMORROW, '17:00', ctx())).toEqual(['17:30', '18:00'])
+  })
+  it('stops before a booking that starts inside the range', () => {
+    expect(availableEnds(TOMORROW, '10:00', ctx([booking('a', '11:00', '12:00')]))).toEqual([
+      '10:30',
+      '11:00',
+    ])
+  })
+  it('does not allow a long booking around a smaller one in between', () => {
+    const small = booking('a', '10:30', '11:00')
+    expect(availableEnds(TOMORROW, '10:00', ctx([small]))).toEqual(['10:30'])
+    expect(availableStarts(TOMORROW, '12:00', ctx([small]))).toEqual(['11:00', '11:30'])
+  })
+  it('offers nothing when the start is inside an existing booking', () => {
+    expect(availableEnds(TOMORROW, '10:30', ctx([booking('a', '10:00', '11:00')]))).toEqual([])
+  })
+  it('ignores the booking being edited', () => {
+    const own = booking('a', '10:00', '11:00')
+    expect(availableEnds(TOMORROW, '10:00', ctx([own], 'a'))).toEqual([
+      '10:30',
+      '11:00',
+      '11:30',
+      '12:00',
+    ])
+  })
+  it('offers starts from 30 minutes up to 2 hours before the end', () => {
+    expect(availableStarts(TOMORROW, '15:00', ctx())).toEqual(['13:00', '13:30', '14:00', '14:30'])
+  })
+  it('does not offer past starts today', () => {
+    expect(availableStarts(TODAY, '11:00', ctx())).toEqual(['10:30'])
+    expect(availableEnds(TODAY, '10:00', ctx())).toEqual([])
+  })
+  it('offers nothing on a past date', () => {
+    expect(availableEnds(YESTERDAY, '10:00', ctx())).toEqual([])
+    expect(availableStarts(YESTERDAY, '11:00', ctx())).toEqual([])
   })
 })

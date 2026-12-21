@@ -23,7 +23,7 @@ function messageFor(violation: RuleViolation): string {
     case 'INVALID_FORMAT':
       return 'Date or time has an invalid format.'
     case 'INVALID_RANGE':
-      return 'Start and end times must be different.'
+      return 'End time must be after the start time.'
     case 'OUTSIDE_WORKING_HOURS':
       return 'Booking must be within working hours (09:00-18:00).'
     case 'TOO_SHORT':

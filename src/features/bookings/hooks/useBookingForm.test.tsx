@@ -35,30 +35,50 @@ describe('useBookingForm', () => {
   it('starts from the first slot that is not in the past today', () => {
     const { result } = setup({ date: '2026-12-21' })
     expect(result.current.start).toBe('12:30')
-    expect(result.current.end).toBe('13:00')
+    expect(result.current.end).toBe('14:30')
   })
 
-  it('moves the end forward when the start passes it', () => {
+  it('selects the last available end when the start changes', () => {
     const { result } = setup()
     act(() => result.current.handleStartChange('15:00'))
     expect(result.current.start).toBe('15:00')
-    expect(result.current.end).toBe('15:30')
+    expect(result.current.end).toBe('17:00')
   })
 
-  it('keeps the end when it is still after the new start', () => {
+  it('stops the end at the next booking', () => {
     const { result } = setup()
-    act(() => result.current.setEnd('12:00'))
+    expect(result.current.start).toBe('09:00')
+    expect(result.current.end).toBe('10:00')
     act(() => result.current.handleStartChange('11:00'))
-    expect(result.current.end).toBe('12:00')
+    expect(result.current.end).toBe('13:00')
   })
 
-  it('shows no error before the first submit attempt', () => {
+  it('falls back to 30 minutes after an unavailable start', () => {
+    const { result } = setup()
+    act(() => result.current.handleStartChange('10:30'))
+    expect(result.current.end).toBe('11:00')
+    expect(result.current.canSubmit).toBe(false)
+  })
+
+  it('shows the error and blocks submit as soon as an unavailable time is selected', () => {
     const { result, onSubmit } = setup()
+    expect(result.current.message).toBeFalsy()
+    expect(result.current.canSubmit).toBe(true)
     act(() => result.current.handleStartChange('10:00'))
     act(() => result.current.setEnd('10:30'))
-    expect(result.current.message).toBeFalsy()
-    act(() => result.current.handleSubmit(submitEvent()))
     expect(result.current.message).toMatch(/overlaps/)
+    expect(result.current.canSubmit).toBe(false)
+    act(() => result.current.handleSubmit(submitEvent()))
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('treats an end that is not after the start as an error instead of swapping the times', () => {
+    const { result, onSubmit } = setup()
+    act(() => result.current.handleStartChange('13:00'))
+    act(() => result.current.setEnd('12:00'))
+    expect(result.current.canSubmit).toBe(false)
+    expect(result.current.message).toMatch(/end/i)
+    act(() => result.current.handleSubmit(submitEvent()))
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
@@ -67,8 +87,15 @@ describe('useBookingForm', () => {
     expect(result.current.message).toBe('Server says no.')
     act(() => result.current.handleStartChange('10:00'))
     act(() => result.current.setEnd('10:30'))
-    act(() => result.current.handleSubmit(submitEvent()))
     expect(result.current.message).toMatch(/overlaps/)
+  })
+
+  it('lists the available ends for the start and the available starts for the end', () => {
+    const { result } = setup()
+    act(() => result.current.handleStartChange('09:00'))
+    expect(result.current.availableEnds).toEqual(['09:30', '10:00'])
+    act(() => result.current.setEnd('12:00'))
+    expect(result.current.availableStarts).toEqual(['11:00', '11:30'])
   })
 
   it('does not report the just-submitted booking as an overlap after the list refresh', () => {

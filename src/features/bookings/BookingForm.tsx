@@ -4,12 +4,13 @@ import { DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
-import { isSlotInPast } from '@/lib/rules'
 import { generateSlots } from '@/lib/time'
 import { ErrorMessage } from './ErrorMessage'
 import { useBookingForm, type UseBookingFormParams } from './hooks/useBookingForm'
 
 const SLOTS = generateSlots()
+// Times that make a valid booking with the other selected time.
+const AVAILABLE_CLASS = 'bg-emerald-100 font-semibold text-emerald-950'
 
 type BookingFormProps = UseBookingFormParams & {
   isPending?: boolean
@@ -24,7 +25,7 @@ export function BookingForm({
   ...params
 }: BookingFormProps) {
   const id = useId()
-  const { date, booking, clock } = params
+  const { date } = params
   const {
     start,
     end,
@@ -34,6 +35,9 @@ export function BookingForm({
     handleStartChange,
     handleSubmit,
     readOnly,
+    canSubmit,
+    availableStarts,
+    availableEnds,
     localError,
     message,
   } = useBookingForm(params)
@@ -60,7 +64,8 @@ export function BookingForm({
               <NativeSelectOption
                 key={slot.start}
                 value={slot.start}
-                disabled={isSlotInPast(date, slot.start, clock) && slot.start !== booking?.start}
+                data-available={availableStarts.includes(slot.start) || undefined}
+                className={availableStarts.includes(slot.start) ? AVAILABLE_CLASS : undefined}
               >
                 {slot.start}
               </NativeSelectOption>
@@ -79,7 +84,12 @@ export function BookingForm({
             onChange={(event) => setEnd(event.target.value)}
           >
             {SLOTS.map((slot) => (
-              <NativeSelectOption key={slot.end} value={slot.end}>
+              <NativeSelectOption
+                key={slot.end}
+                value={slot.end}
+                data-available={availableEnds.includes(slot.end) || undefined}
+                className={availableEnds.includes(slot.end) ? AVAILABLE_CLASS : undefined}
+              >
                 {slot.end}
               </NativeSelectOption>
             ))}
@@ -101,7 +111,7 @@ export function BookingForm({
         <Button type="button" variant="outline" onClick={onCancel} disabled={isPending}>
           Cancel
         </Button>
-        <Button type="submit" disabled={isPending || readOnly}>
+        <Button type="submit" disabled={isPending || !canSubmit}>
           {isPending ? 'Saving…' : actionLabel}
         </Button>
       </DialogFooter>

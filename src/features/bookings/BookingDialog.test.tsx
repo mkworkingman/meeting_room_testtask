@@ -40,7 +40,7 @@ describe('BookingDialog: create', () => {
     setup()
     expect(screen.getByRole('dialog', { name: 'New booking' })).toBeTruthy()
     expect(field('Start').value).toBe('09:00')
-    expect(field('End').value).toBe('09:30')
+    expect(field('End').value).toBe('10:00')
     expect(screen.getByLabelText('Title (optional)')).toBeTruthy()
   })
 
@@ -58,22 +58,37 @@ describe('BookingDialog: create', () => {
     })
   })
 
-  it('moves the end after the start when the start passes it', async () => {
+  it('selects the last available end when the start changes', async () => {
     const { user } = setup()
     await user.selectOptions(field('Start'), '15:00')
-    expect(field('End').value).toBe('15:30')
+    expect(field('End').value).toBe('17:00')
   })
 
-  it('shows the rule message and does not submit an overlapping or too long range', async () => {
+  it('shows the rule message and disables Create for an overlapping or too long range', async () => {
     const { user, onSubmit } = setup()
+    const create = screen.getByRole('button', { name: 'Create' }) as HTMLButtonElement
     await user.selectOptions(field('Start'), '10:30')
     await user.selectOptions(field('End'), '11:30')
-    await user.click(screen.getByRole('button', { name: 'Create' }))
     expect(screen.getByRole('alert').textContent).toMatch(/overlaps/)
+    expect(create.disabled).toBe(true)
     await user.selectOptions(field('Start'), '13:00')
     await user.selectOptions(field('End'), '16:00')
     expect(screen.getByRole('alert').textContent).toMatch(/longer than 2 hours/)
+    expect(create.disabled).toBe(true)
+    await user.selectOptions(field('End'), '14:00')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(create.disabled).toBe(false)
     expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('disables Create and explains it when the end is before the start', async () => {
+    const { user } = setup()
+    await user.selectOptions(field('Start'), '13:00')
+    await user.selectOptions(field('End'), '12:00')
+    expect(screen.getByRole('alert').textContent).toMatch(/after the start/)
+    expect((screen.getByRole('button', { name: 'Create' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    )
   })
 
   it('allows a booking that only touches an existing one', async () => {
@@ -84,12 +99,28 @@ describe('BookingDialog: create', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1)
   })
 
-  it('disables past start slots today and preselects the first available one', () => {
+  it('keeps every time selectable and marks the available ones', () => {
+    setup()
+    const mark = (select: string, name: string) =>
+      (within(field(select)).getByRole('option', { name }) as HTMLOptionElement).dataset.available
+    expect(
+      (within(field('Start')).getByRole('option', { name: '10:30' }) as HTMLOptionElement).disabled,
+    ).toBe(false)
+    // Start 09:00: ends 09:30 and 10:00 are free, 10:30 would run into the 10:00 booking.
+    expect(mark('End', '10:00')).toBe('true')
+    expect(mark('End', '10:30')).toBeUndefined()
+    // End 09:30: only the start 09:00 fits.
+    expect(mark('Start', '09:00')).toBe('true')
+    expect(mark('Start', '10:00')).toBeUndefined()
+  })
+
+  it('does not mark past starts today and preselects the first future one', () => {
     setup({ date: '2026-12-21' })
     const option = within(field('Start')).getByRole('option', {
       name: '11:30',
     }) as HTMLOptionElement
-    expect(option.disabled).toBe(true)
+    expect(option.disabled).toBe(false)
+    expect(option.dataset.available).toBeUndefined()
     expect(field('Start').value).toBe('12:30')
   })
 

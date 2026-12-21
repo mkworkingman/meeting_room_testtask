@@ -53,6 +53,18 @@ afterEach(() => {
 })
 
 describe('BookingsTable', () => {
+  it('disables New booking on past dates and enables it on future ones', () => {
+    const { unmount } = renderTable({ date: '2000-01-05' })
+    expect(
+      (screen.getByRole('button', { name: 'New booking' }) as HTMLButtonElement).disabled,
+    ).toBe(true)
+    unmount()
+    renderTable({ date: '2099-01-05' })
+    expect(
+      (screen.getByRole('button', { name: 'New booking' }) as HTMLButtonElement).disabled,
+    ).toBe(false)
+  })
+
   it('lists every 30-minute slot of the working day, without a slot starting at closing time', () => {
     renderTable()
     const rows = within(screen.getByRole('table')).getAllByRole('row')

@@ -10,7 +10,7 @@ import {
   WORK_DAY_END,
   type Slot,
 } from '@/lib/time'
-import { canModify } from '@/lib/rules'
+import { canCreateOn, canModify } from '@/lib/rules'
 import type { Booking, BookingInput, Clock } from '@/lib/types'
 import { BookingDialog, type BookingDialogMode } from './BookingDialog'
 import { useBookings } from './hooks/useBookings'
@@ -102,7 +102,11 @@ export function BookingsTable({ className, date, ...props }: BookingsTableProps)
   return (
     <section data-slot="bookings-table" className={cn('flex flex-col gap-4', className)} {...props}>
       <div>
-        <Button type="button" onClick={() => openDialog({ mode: 'create' })}>
+        <Button
+          type="button"
+          disabled={!canCreateOn(selectedDate, systemClock)}
+          onClick={() => openDialog({ mode: 'create' })}
+        >
           New booking
         </Button>
         <BookingDialog

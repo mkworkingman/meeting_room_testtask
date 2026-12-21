@@ -74,10 +74,11 @@ describe('create', () => {
     expect(field('Title (optional)').value).toBe('My meeting')
     // The list behind the dialog was refreshed with the booking that caused the conflict.
     expect(await screen.findByText('Taken')).toBeTruthy()
-    // The user can submit again: controls are enabled.
+    // The refreshed list shows the slot is taken, so the same time cannot be sent again.
     expect(
       (within(dialog()).getByRole('button', { name: 'Create' }) as HTMLButtonElement).disabled,
-    ).toBe(false)
+    ).toBe(true)
+    expect(within(dialog()).getByRole('alert').textContent).toContain('overlaps')
     expect(api.storage.list(DAY)).toHaveLength(1)
   })
 

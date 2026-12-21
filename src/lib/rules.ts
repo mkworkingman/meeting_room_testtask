@@ -1,5 +1,6 @@
 import {
   formatDate,
+  generateSlots,
   parseDate,
   parseTime,
   SLOT_MINUTES,
@@ -128,4 +129,31 @@ export function checkModifiable(booking: Booking, clock: Clock): RuleViolation |
 /** Whether a slot start is in the past, for disabling slots in the UI. */
 export function isSlotInPast(date: string, start: string, clock: Clock): boolean {
   return hasStarted({ date, start }, clock)
+}
+
+/** Whether a new booking can still be created on `date`: false for past days and a finished today. */
+export function canCreateOn(date: string, clock: Clock): boolean {
+  return generateSlots().some((slot) => !hasStarted({ date, start: slot.start }, clock))
+}
+
+/** A strictly increasing range that passes every rule, including overlap. */
+function isRangeAvailable(date: string, start: string, end: string, ctx: ValidateContext) {
+  const startMinutes = parseTime(start)
+  const endMinutes = parseTime(end)
+  if (startMinutes === null || endMinutes === null || startMinutes >= endMinutes) return false
+  return validateBooking({ date, start, end }, ctx) === null
+}
+
+/** End times that make a valid booking with `start`, for highlighting in the UI. */
+export function availableEnds(date: string, start: string, ctx: ValidateContext): string[] {
+  return generateSlots()
+    .map((slot) => slot.end)
+    .filter((end) => isRangeAvailable(date, start, end, ctx))
+}
+
+/** Start times that make a valid booking with `end`, for highlighting in the UI. */
+export function availableStarts(date: string, end: string, ctx: ValidateContext): string[] {
+  return generateSlots()
+    .map((slot) => slot.start)
+    .filter((start) => isRangeAvailable(date, start, end, ctx))
 }
