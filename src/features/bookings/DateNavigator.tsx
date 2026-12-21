@@ -1,13 +1,15 @@
 import type * as React from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { addDays, formatDate } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
 type DateNavigatorProps = React.ComponentProps<'div'> & {
   date: string
+  onDateChange: (date: string) => void
 }
 
-export function DateNavigator({ date, className, ...props }: DateNavigatorProps) {
+export function DateNavigator({ date, onDateChange, className, ...props }: DateNavigatorProps) {
   return (
     <div
       data-slot="date-navigator"
@@ -17,48 +19,22 @@ export function DateNavigator({ date, className, ...props }: DateNavigatorProps)
       <label htmlFor="date" className="text-sm font-medium text-text">
         Date
       </label>
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => {
-          // TODO: replace with real handler in hooks step
-          // oxlint-disable-next-line no-console
-          console.log('previous day')
-        }}
-      >
+      <Button type="button" variant="outline" onClick={() => onDateChange(addDays(date, -1))}>
         Prev. day
       </Button>
       <Input
         id="date"
         type="date"
-        defaultValue={date}
+        value={date}
         className="w-auto"
         onChange={(event) => {
-          // TODO: replace with real handler in hooks step
-          // oxlint-disable-next-line no-console
-          console.log('date changed', event.target.value)
+          if (event.target.value) onDateChange(event.target.value)
         }}
       />
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => {
-          // TODO: replace with real handler in hooks step
-          // oxlint-disable-next-line no-console
-          console.log('next day')
-        }}
-      >
+      <Button type="button" variant="outline" onClick={() => onDateChange(addDays(date, 1))}>
         Next. day
       </Button>
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => {
-          // TODO: replace with real handler in hooks step
-          // oxlint-disable-next-line no-console
-          console.log('today')
-        }}
-      >
+      <Button type="button" variant="outline" onClick={() => onDateChange(formatDate(new Date()))}>
         Today
       </Button>
     </div>

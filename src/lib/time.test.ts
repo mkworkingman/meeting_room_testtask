@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addDays,
   formatDate,
   formatTime,
   generateSlots,
@@ -93,5 +94,22 @@ describe('generateSlots', () => {
     for (let i = 1; i < slots.length; i++) {
       expect(slots[i].start).toBe(slots[i - 1].end)
     }
+  })
+})
+
+describe('addDays', () => {
+  it('moves forward and backward', () => {
+    expect(addDays('2026-12-21', 1)).toBe('2026-12-22')
+    expect(addDays('2026-12-21', -1)).toBe('2026-12-20')
+  })
+
+  it('crosses month and year boundaries', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
+    expect(addDays('2026-01-01', -1)).toBe('2025-12-31')
+    expect(addDays('2028-02-28', 1)).toBe('2028-02-29')
+  })
+
+  it('returns the input unchanged if it is not a valid date', () => {
+    expect(addDays('nope', 1)).toBe('nope')
   })
 })

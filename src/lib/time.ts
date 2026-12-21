@@ -42,6 +42,14 @@ export function parseDate(value: string): Date | null {
   return valid ? date : null
 }
 
+/** Shifts a "YYYY-MM-DD" date by whole days (local calendar). Invalid input is returned as is. */
+export function addDays(value: string, days: number): string {
+  const date = parseDate(value)
+  if (!date) return value
+  date.setDate(date.getDate() + days)
+  return formatDate(date)
+}
+
 /** Consecutive 30-minute slots covering the working day. */
 export function generateSlots(): Slot[] {
   const first = parseTime(WORK_DAY_START)!
