@@ -53,9 +53,12 @@ type BookingsTableProps = ComponentProps<'section'> & {
 
 type DialogState = { mode: BookingDialogMode; booking?: Booking }
 
+const NOT_FOUND_MESSAGE = 'This booking no longer exists. It was probably deleted by someone else.'
+
 function errorMessage(error: unknown): string | null {
   if (!error) return null
-  return error instanceof ApiError ? error.message : 'Something went wrong. Please try again.'
+  if (!(error instanceof ApiError)) return 'Something went wrong. Please try again.'
+  return error.code === 'NOT_FOUND' ? NOT_FOUND_MESSAGE : error.message
 }
 
 export function BookingsTable({ className, date, ...props }: BookingsTableProps) {

@@ -203,6 +203,26 @@ describe('useUpdateBooking', () => {
     await waitFor(() => expect(counts[OTHER_DAY]).toBe(2))
     expect(api.storage.get(booking.id)?.date).toBe(DAY)
   })
+
+  it('on NOT_FOUND keeps the error and refetches the old and the new date', async () => {
+    const booking = api.storage.create(input())
+    const counts = countListRequests()
+    const { result } = renderHook(
+      () => ({ from: useBookings(DAY), to: useBookings(OTHER_DAY), update: useUpdateBooking() }),
+      { wrapper },
+    )
+    await waitFor(() => expect(counts[DAY]).toBe(1))
+    await waitFor(() => expect(counts[OTHER_DAY]).toBe(1))
+    api.storage.remove(booking.id)
+    await act(async () => {
+      await result.current.update
+        .mutateAsync({ booking, input: input({ date: OTHER_DAY }) })
+        .catch(() => {})
+    })
+    await waitFor(() => expect(result.current.update.error).toMatchObject({ code: 'NOT_FOUND' }))
+    await waitFor(() => expect(counts[DAY]).toBe(2))
+    await waitFor(() => expect(counts[OTHER_DAY]).toBe(2))
+  })
 })
 
 describe('useDeleteBooking', () => {
@@ -229,14 +249,36 @@ describe('useDeleteBooking', () => {
     await waitFor(() => expect(result.current.list.data).toEqual([]))
   })
 
-  it('keeps the error and does not invalidate when deleting fails', async () => {
+  it('treats NOT_FOUND as success and refetches the list of that date', async () => {
+    const booking = api.storage.create(input())
+    const counts = countListRequests()
+    const { result } = renderHook(() => ({ list: useBookings(DAY), del: useDeleteBooking() }), {
+      wrapper,
+    })
+    await waitFor(() => expect(result.current.list.data).toHaveLength(1))
+    // Someone else deletes it after the list was loaded.
+    api.storage.remove(booking.id)
+    await act(async () => {
+      await result.current.del.mutateAsync(booking)
+    })
+    expect(result.current.del.error).toBeNull()
+    await waitFor(() => expect(result.current.list.data).toEqual([]))
+    expect(counts[DAY]).toBe(2)
+  })
+
+  it('keeps the error and does not invalidate when deleting fails with SERVER', async () => {
+    api.use(
+      http.delete('/api/bookings/:id', () =>
+        HttpResponse.json({ code: 'SERVER', message: 'boom' }, { status: 500 }),
+      ),
+    )
     const invalidated = spyOnInvalidate()
     const { result } = renderHook(() => useDeleteBooking(), { wrapper })
-    const ghost: Booking = { id: 'missing', ...input() }
+    const booking: Booking = { id: 'b1', ...input() }
     await act(async () => {
-      await result.current.mutateAsync(ghost).catch(() => {})
+      await result.current.mutateAsync(booking).catch(() => {})
     })
-    await waitFor(() => expect(result.current.error).toMatchObject({ code: 'NOT_FOUND' }))
+    await waitFor(() => expect(result.current.error).toMatchObject({ code: 'SERVER' }))
     expect(invalidated()).toEqual([])
   })
 })

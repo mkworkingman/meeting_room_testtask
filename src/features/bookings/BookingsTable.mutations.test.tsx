@@ -144,6 +144,31 @@ describe('edit', () => {
   })
 })
 
+describe('edit when the booking is already gone', () => {
+  it('keeps the form open with the input, shows a friendly message and refreshes the list', async () => {
+    const user = userEvent.setup()
+    const booking = api.storage.create(slot({ title: 'Mine' }))
+    renderTable()
+    await screen.findByText('Mine')
+    await user.click(screen.getByRole('button', { name: 'Edit booking 10:00–11:00' }))
+    await user.selectOptions(field('End'), '12:00')
+    await user.clear(field('Title (optional)'))
+    await user.type(field('Title (optional)'), 'Renamed')
+
+    api.storage.remove(booking.id)
+    await user.click(within(dialog()).getByRole('button', { name: 'Save' }))
+
+    const alert = await within(dialog()).findByRole('alert')
+    expect(alert.textContent).toBe(
+      'This booking no longer exists. It was probably deleted by someone else.',
+    )
+    expect(screen.getByRole('dialog', { name: 'Edit booking' })).toBeTruthy()
+    expect(field('End').value).toBe('12:00')
+    expect(field('Title (optional)').value).toBe('Renamed')
+    expect(await screen.findByText('No bookings for this day.')).toBeTruthy()
+  })
+})
+
 describe('delete', () => {
   it('asks for confirmation, then deletes, closes the dialog and updates the table', async () => {
     const user = userEvent.setup()
@@ -160,7 +185,7 @@ describe('delete', () => {
     expect(api.storage.list(DAY)).toHaveLength(0)
   })
 
-  it('keeps the dialog open and shows the error when the booking is already gone', async () => {
+  it('closes the dialog without an error when the booking is already gone', async () => {
     const user = userEvent.setup()
     const booking = api.storage.create(slot({ title: 'Planning' }))
     renderTable()
@@ -168,8 +193,9 @@ describe('delete', () => {
     await user.click(screen.getByRole('button', { name: 'Delete booking 10:00–11:00' }))
     api.storage.remove(booking.id)
     await user.click(within(dialog()).getByRole('button', { name: 'Delete' }))
-    expect((await within(dialog()).findByRole('alert')).textContent).toContain('not found')
-    expect(screen.getByRole('dialog', { name: 'Delete booking' })).toBeTruthy()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(await screen.findByText('No bookings for this day.')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })
 

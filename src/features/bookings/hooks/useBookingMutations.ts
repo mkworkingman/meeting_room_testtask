@@ -10,16 +10,23 @@ function invalidateDates(client: QueryClient, dates: readonly string[]): Promise
   )
 }
 
+function isApiError(error: unknown, code: ApiError['code']): boolean {
+  return error instanceof ApiError && error.code === code
+}
+
 /**
- * The server rejected a slot the UI thought was free: reload the lists so the user sees what is
- * taken. The error itself stays on the mutation (`error`) and in the rejection of `mutateAsync`.
+ * The server rejected a slot the UI thought was free (CONFLICT), or the booking was deleted by
+ * someone else (NOT_FOUND): reload the lists so the user sees the current state. The error itself
+ * stays on the mutation (`error`) and in the rejection of `mutateAsync`.
  */
-function refetchOnConflict(
+function refetchOnStale(
   client: QueryClient,
   error: unknown,
   dates: readonly string[],
 ): Promise<unknown> | undefined {
-  if (error instanceof ApiError && error.code === 'CONFLICT') return invalidateDates(client, dates)
+  if (isApiError(error, 'CONFLICT') || isApiError(error, 'NOT_FOUND')) {
+    return invalidateDates(client, dates)
+  }
 }
 
 export function useCreateBooking() {
@@ -27,7 +34,7 @@ export function useCreateBooking() {
   return useMutation({
     mutationFn: (input: BookingInput) => createBooking(input),
     onSuccess: (_created, input) => invalidateDates(client, [input.date]),
-    onError: (error, input) => refetchOnConflict(client, error, [input.date]),
+    onError: (error, input) => refetchOnStale(client, error, [input.date]),
   })
 }
 
@@ -45,14 +52,18 @@ export function useUpdateBooking() {
     onSuccess: (_updated, { booking, input }) =>
       invalidateDates(client, [booking.date, input.date]),
     onError: (error, { booking, input }) =>
-      refetchOnConflict(client, error, [booking.date, input.date]),
+      refetchOnStale(client, error, [booking.date, input.date]),
   })
 }
 
 export function useDeleteBooking() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (booking: Booking) => deleteBooking(booking.id),
+    // 404 means someone else deleted it already: the booking is gone either way.
+    mutationFn: (booking: Booking) =>
+      deleteBooking(booking.id).catch((error: unknown) => {
+        if (!isApiError(error, 'NOT_FOUND')) throw error
+      }),
     onSuccess: (_void, booking) => invalidateDates(client, [booking.date]),
   })
 }
