@@ -72,9 +72,22 @@ export function BookingDialog({
   onDelete,
 }: BookingDialogProps) {
   const copy = COPY[mode]
+  // The dialog is controlled and has no Radix Trigger, so Radix cannot restore focus on its own.
+  const openerRef = React.useRef<HTMLElement | null>(null)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-slot="booking-dialog" showCloseButton={!isPending}>
+      <DialogContent
+        data-slot="booking-dialog"
+        showCloseButton={!isPending}
+        onOpenAutoFocus={() => {
+          openerRef.current =
+            document.activeElement instanceof HTMLElement ? document.activeElement : null
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          openerRef.current?.focus()
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{copy.title}</DialogTitle>
           <DialogDescription>{copy.description}</DialogDescription>

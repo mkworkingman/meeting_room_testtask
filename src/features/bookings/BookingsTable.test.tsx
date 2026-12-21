@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { BookingsTable } from './BookingsTable'
@@ -45,6 +45,19 @@ describe('BookingsTable', () => {
     expect(screen.getByRole('dialog', { name: 'New booking' })).toBeTruthy()
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('returns focus to the New booking button when the dialog opened by keyboard is closed', async () => {
+    const user = userEvent.setup()
+    render(<BookingsTable date="2099-01-05" />)
+    await user.tab()
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('dialog', { name: 'New booking' })).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'New booking' })),
+    )
   })
 
   it('sets data-slot, merges className last and spreads props on the root', () => {
