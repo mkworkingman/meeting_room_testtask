@@ -13,7 +13,16 @@ describe('BookingsTable', () => {
     expect(rows).toHaveLength(18)
     expect(rows[0]?.textContent).toBe('09:00')
     expect(rows[17]?.textContent).toBe('17:30')
-    expect(screen.queryByText('18:00')).toBeNull()
+  })
+
+  it('shows time labels in a gutter outside the table, including closing time', () => {
+    render(<BookingsTable />)
+    const gutter = screen.getByTestId('time-gutter')
+    const labels = within(gutter).getAllByText(/^\d{2}:\d{2}$/)
+    expect(labels).toHaveLength(19)
+    expect(labels[0]?.textContent).toBe('09:00')
+    expect(labels[18]?.textContent).toBe('18:00')
+    expect(within(screen.getByRole('table')).queryByText('18:00')).toBeNull()
   })
 
   it('exposes the table with an accessible name', () => {
