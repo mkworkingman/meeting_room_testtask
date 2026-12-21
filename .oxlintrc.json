@@ -11,6 +11,7 @@
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "warn",
     "no-console": "warn",
+    "vitest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expectError"] }],
     "react/react-in-jsx-scope": "off"
   },
   "ignorePatterns": ["dist", "public/mockServiceWorker.js"]
