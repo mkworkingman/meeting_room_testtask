@@ -12,7 +12,8 @@
     "react/exhaustive-deps": "warn",
     "no-console": "warn",
     "vitest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expectError"] }],
-    "react/react-in-jsx-scope": "off"
+    "react/react-in-jsx-scope": "off",
+    "import/no-unassigned-import": ["warn", { "allow": ["**/*.css"] }]
   },
   "ignorePatterns": ["dist", "public/mockServiceWorker.js"]
 }
