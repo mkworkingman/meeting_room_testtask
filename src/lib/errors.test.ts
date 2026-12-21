@@ -26,12 +26,9 @@ describe('mapViolation', () => {
   })
 
   const validationRules: RuleViolation[] = [
-    { rule: 'INVALID_FORMAT' },
     { rule: 'INVALID_RANGE' },
-    { rule: 'OUTSIDE_WORKING_HOURS' },
-    { rule: 'TOO_SHORT' },
     { rule: 'TOO_LONG' },
-    { rule: 'NOT_ON_STEP' },
+    { rule: 'INVALID_SLOT' },
     { rule: 'IN_PAST' },
     { rule: 'READ_ONLY' },
   ]
@@ -55,10 +52,7 @@ describe('mapViolation', () => {
     )
   })
 
-  it('mentions the limits in the duration and working-hours messages', () => {
-    expect(mapViolation({ rule: 'TOO_SHORT' }).message).toContain('30')
+  it('mentions the limit in the duration message', () => {
     expect(mapViolation({ rule: 'TOO_LONG' }).message).toContain('2 hours')
-    expect(mapViolation({ rule: 'OUTSIDE_WORKING_HOURS' }).message).toContain('09:00')
-    expect(mapViolation({ rule: 'OUTSIDE_WORKING_HOURS' }).message).toContain('18:00')
   })
 })

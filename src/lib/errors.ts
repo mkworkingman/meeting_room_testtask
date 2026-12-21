@@ -20,18 +20,12 @@ function codeFor(violation: RuleViolation): ApiErrorCode {
 
 function messageFor(violation: RuleViolation): string {
   switch (violation.rule) {
-    case 'INVALID_FORMAT':
-      return 'Date or time has an invalid format.'
     case 'INVALID_RANGE':
       return 'End time must be after the start time.'
-    case 'OUTSIDE_WORKING_HOURS':
-      return 'Booking must be within working hours (09:00-18:00).'
-    case 'TOO_SHORT':
-      return 'Booking must last at least 30 minutes.'
     case 'TOO_LONG':
       return 'Booking cannot be longer than 2 hours.'
-    case 'NOT_ON_STEP':
-      return 'Times must be on a 30-minute step.'
+    case 'INVALID_SLOT':
+      return 'Booking must be between 09:00 and 18:00, on a 30-minute step, and last at least 30 minutes.'
     case 'IN_PAST':
       return 'Past time cannot be booked.'
     case 'OVERLAP':

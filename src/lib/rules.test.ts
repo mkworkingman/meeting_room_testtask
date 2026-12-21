@@ -6,6 +6,7 @@ import {
   canModify,
   checkModifiable,
   findConflict,
+  hasValidSlot,
   isStarted,
   normalizeBookingInput,
   validateBooking,
@@ -40,64 +41,56 @@ describe('validateBookingTime', () => {
     expect(validateBookingTime(input('10:00', '11:00'), clock)).toBeNull()
   })
 
-  describe('format', () => {
-    it.each([
-      ['bad start', { date: TOMORROW, start: '9:00', end: '10:00' }],
-      ['bad end', { date: TOMORROW, start: '09:00', end: '25:00' }],
-      ['bad date', { date: '2026-02-30', start: '09:00', end: '10:00' }],
-    ])('rejects %s', (_name, value) => {
-      expect(validateBookingTime(value, clock)).toEqual({ rule: 'INVALID_FORMAT' })
-    })
-  })
-
   describe('start < end', () => {
     it('swaps start and end when start is after end', () => {
       expect(validateBookingTime(input('11:00', '10:00'), clock)).toBeNull()
     })
     it('still applies the other rules after swapping', () => {
       expect(validateBookingTime(input('13:00', '10:00'), clock)).toEqual({ rule: 'TOO_LONG' })
-      expect(validateBookingTime(input('10:00', '08:00'), clock)).toEqual({
-        rule: 'OUTSIDE_WORKING_HOURS',
-      })
     })
     it('rejects start equal to end', () => {
       expect(validateBookingTime(input('11:00', '11:00'), clock)).toEqual({ rule: 'INVALID_RANGE' })
     })
+    it.each([
+      ['bad start', { date: TOMORROW, start: '9:00', end: '10:00' }],
+      ['bad end', { date: TOMORROW, start: '09:00', end: '25:00' }],
+      ['bad date', { date: '2026-02-30', start: '09:00', end: '10:00' }],
+    ])('rejects a malformed time or date (%s) as an invalid slot', (_name, value) => {
+      expect(validateBookingTime(value, clock)).toEqual({ rule: 'INVALID_SLOT' })
+    })
   })
 
-  describe('working hours 09:00-18:00', () => {
+  describe('slot shape (working hours 09:00-18:00, 30-minute step, 30 min minimum)', () => {
     it('accepts the first and last slot', () => {
       expect(validateBookingTime(input('09:00', '09:30'), clock)).toBeNull()
       expect(validateBookingTime(input('17:30', '18:00'), clock)).toBeNull()
     })
-    it('rejects start before 09:00', () => {
-      expect(validateBookingTime(input('08:30', '09:30'), clock)).toEqual({
-        rule: 'OUTSIDE_WORKING_HOURS',
-      })
-    })
-    it('rejects end after 18:00', () => {
-      expect(validateBookingTime(input('17:30', '18:30'), clock)).toEqual({
-        rule: 'OUTSIDE_WORKING_HOURS',
-      })
-    })
-  })
-
-  describe('30-minute step', () => {
-    it('rejects a start off the step', () => {
-      expect(validateBookingTime(input('09:15', '10:00'), clock)).toEqual({ rule: 'NOT_ON_STEP' })
-    })
-    it('rejects an end off the step', () => {
-      expect(validateBookingTime(input('09:00', '10:10'), clock)).toEqual({ rule: 'NOT_ON_STEP' })
+    it.each([
+      ['start before 09:00', '08:30', '09:30'],
+      ['end after 18:00', '17:30', '18:30'],
+      ['start off the step', '09:15', '10:00'],
+      ['end off the step', '09:00', '10:10'],
+      ['less than 30 minutes', '09:00', '09:15'],
+      ['reversed range outside hours', '10:00', '08:00'],
+    ])('rejects %s', (_name, start, end) => {
+      expect(validateBookingTime(input(start, end), clock)).toEqual({ rule: 'INVALID_SLOT' })
     })
   })
 
-  describe('duration 30 min - 2 h', () => {
+  describe('hasValidSlot', () => {
+    it('is true for a well-formed slot and false otherwise', () => {
+      expect(hasValidSlot(input('09:00', '11:00'))).toBe(true)
+      expect(hasValidSlot(input('08:00', '09:00'))).toBe(false)
+      expect(hasValidSlot(input('09:00', '12:30'))).toBe(false)
+      expect(hasValidSlot(input('11:00', '10:00'))).toBe(false)
+      expect(hasValidSlot({ date: 'x', start: '09:00', end: '10:00' })).toBe(false)
+    })
+  })
+
+  describe('duration up to 2 h', () => {
     it('accepts exactly 30 minutes and exactly 2 hours', () => {
       expect(validateBookingTime(input('10:00', '10:30'), clock)).toBeNull()
       expect(validateBookingTime(input('10:00', '12:00'), clock)).toBeNull()
-    })
-    it('rejects less than 30 minutes', () => {
-      expect(validateBookingTime(input('09:00', '09:15'), clock)).toEqual({ rule: 'TOO_SHORT' })
     })
     it('rejects more than 2 hours', () => {
       expect(validateBookingTime(input('10:00', '12:30'), clock)).toEqual({ rule: 'TOO_LONG' })

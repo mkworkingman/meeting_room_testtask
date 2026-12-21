@@ -13,12 +13,9 @@ export const MIN_DURATION_MINUTES = 30
 export const MAX_DURATION_MINUTES = 120
 
 export type RuleViolation =
-  | { rule: 'INVALID_FORMAT' }
   | { rule: 'INVALID_RANGE' }
-  | { rule: 'OUTSIDE_WORKING_HOURS' }
-  | { rule: 'TOO_SHORT' }
   | { rule: 'TOO_LONG' }
-  | { rule: 'NOT_ON_STEP' }
+  | { rule: 'INVALID_SLOT' }
   | { rule: 'IN_PAST' }
   | { rule: 'OVERLAP'; conflictId: string }
   | { rule: 'READ_ONLY' }
@@ -51,25 +48,32 @@ export function normalizeBookingInput<T extends BookingInput>(input: T): T {
   return { ...input, start: input.end, end: input.start }
 }
 
+/**
+ * True when the date and times are well-formed, inside the working day, on the time step and last
+ * between the minimum and maximum duration. The UI cannot produce anything else, so this guards
+ * the server and stored data.
+ */
+export function hasValidSlot(input: BookingInput): boolean {
+  const start = parseTime(input.start)
+  const end = parseTime(input.end)
+  if (start === null || end === null || parseDate(input.date) === null) return false
+  if (start < parseTime(WORK_DAY_START)! || end > parseTime(WORK_DAY_END)!) return false
+  if (start % SLOT_MINUTES !== 0 || end % SLOT_MINUTES !== 0) return false
+  const duration = end - start
+  return duration >= MIN_DURATION_MINUTES && duration <= MAX_DURATION_MINUTES
+}
+
 /** Validates everything that depends only on the booking itself and the clock. */
 export function validateBookingTime(rawInput: BookingInput, clock: Clock): RuleViolation | null {
   const input = normalizeBookingInput(rawInput)
   const start = parseTime(input.start)
   const end = parseTime(input.end)
   if (start === null || end === null || parseDate(input.date) === null) {
-    return { rule: 'INVALID_FORMAT' }
+    return { rule: 'INVALID_SLOT' }
   }
   if (start >= end) return { rule: 'INVALID_RANGE' }
-
-  const dayStart = parseTime(WORK_DAY_START)!
-  const dayEnd = parseTime(WORK_DAY_END)!
-  if (start < dayStart || end > dayEnd) return { rule: 'OUTSIDE_WORKING_HOURS' }
-
-  const duration = end - start
-  if (duration < MIN_DURATION_MINUTES) return { rule: 'TOO_SHORT' }
-  if (duration > MAX_DURATION_MINUTES) return { rule: 'TOO_LONG' }
-
-  if (start % SLOT_MINUTES !== 0 || end % SLOT_MINUTES !== 0) return { rule: 'NOT_ON_STEP' }
+  if (end - start > MAX_DURATION_MINUTES) return { rule: 'TOO_LONG' }
+  if (!hasValidSlot(input)) return { rule: 'INVALID_SLOT' }
 
   if (hasStarted(input, clock)) return { rule: 'IN_PAST' }
   return null

@@ -115,9 +115,9 @@ describe('POST /api/bookings', () => {
   })
 
   it.each([
+    ['too long', slot('10:00', '12:30')],
     ['outside working hours', slot('08:00', '09:00')],
     ['too short', slot('10:00', '10:15')],
-    ['too long', slot('10:00', '12:30')],
     ['off the 30-minute step', slot('10:10', '11:00')],
     ['equal start and end', slot('10:00', '10:00')],
     ['invalid date', slot('10:00', '11:00', '2026-13-40')],

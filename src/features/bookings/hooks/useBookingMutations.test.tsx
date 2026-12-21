@@ -123,8 +123,9 @@ describe('useCreateBooking', () => {
       wrapper,
     })
     await waitFor(() => expect(counts[DAY]).toBe(1))
-    // 09:15 is not on the 30-minute step -> 422; the forced title -> 500.
-    const bad = code === 'VALIDATION' ? input({ start: '09:15' }) : input({ title: '!500' })
+    // A 3-hour range is too long -> 422; the forced title -> 500.
+    const bad =
+      code === 'VALIDATION' ? input({ start: '09:00', end: '12:00' }) : input({ title: '!500' })
     await act(async () => {
       await result.current.create.mutateAsync(bad).catch(() => {})
     })

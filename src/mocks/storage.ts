@@ -1,3 +1,4 @@
+import { hasValidSlot } from '@/lib/rules'
 import { parseTime } from '@/lib/time'
 import type { Booking, BookingInput } from '@/lib/types'
 
@@ -20,6 +21,7 @@ export interface BookingStorage {
   remove(id: string): boolean
 }
 
+/** A stored entry is trusted only when it has the right shape and obeys the booking rules. */
 function isBooking(value: unknown): value is Booking {
   if (typeof value !== 'object' || value === null) return false
   const v = value as Record<string, unknown>
@@ -27,7 +29,9 @@ function isBooking(value: unknown): value is Booking {
     typeof v.id === 'string' &&
     typeof v.date === 'string' &&
     typeof v.start === 'string' &&
-    typeof v.end === 'string'
+    typeof v.end === 'string' &&
+    (v.title === undefined || typeof v.title === 'string') &&
+    hasValidSlot({ date: v.date, start: v.start, end: v.end })
   )
 }
 

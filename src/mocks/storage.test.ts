@@ -50,6 +50,25 @@ describe('createBookingStorage', () => {
     expect(createBookingStorage(store, KEY).get(created.id)).toEqual(created)
   })
 
+  it('ignores stored entries that break the booking rules', () => {
+    const good = { id: 'ok', date: '2026-12-22', start: '10:00', end: '11:00' }
+    const bad = [
+      { ...good, id: 'a', start: '08:00', end: '09:00' },
+      { ...good, id: 'b', start: '10:00', end: '10:15' },
+      { ...good, id: 'c', start: '10:10', end: '11:00' },
+      { ...good, id: 'd', start: '11:00', end: '10:00' },
+      { ...good, id: 'e', start: '09:00', end: '13:00' },
+      { ...good, id: 'f', date: '2026-13-40' },
+      { ...good, id: 'g', title: 5 },
+    ]
+    const storage = createBookingStorage(
+      memoryStore({ [KEY]: JSON.stringify([...bad, good]) }),
+      KEY,
+    )
+    expect(storage.list()).toEqual([good])
+    expect(storage.get('a')).toBeUndefined()
+  })
+
   it('lists by date, sorted by start time', () => {
     const storage = createBookingStorage(store, KEY)
     const late = storage.create({ date: '2026-12-22', start: '15:00', end: '16:00' })
