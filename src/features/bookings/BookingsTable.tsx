@@ -11,16 +11,16 @@ import {
   type Slot,
 } from '@/lib/time'
 import { canCreateOn, canModify } from '@/lib/rules'
-import type { Booking, BookingInput, Clock } from '@/lib/types'
+import type { Booking, BookingInput } from '@/lib/types'
 import { BookingDialog, type BookingDialogMode } from './BookingDialog'
 import { useBookings } from './hooks/useBookings'
+import { useClock } from './hooks/useClock'
 import { useCreateBooking, useDeleteBooking, useUpdateBooking } from './hooks/useBookingMutations'
 
 const ROW_HEIGHT = '3rem'
 const SLOTS = generateSlots()
 const LABELS = [...SLOTS.map((slot) => slot.start), WORK_DAY_END]
 
-const systemClock: Clock = { now: () => new Date() }
 const NO_BOOKINGS: readonly Booking[] = []
 
 /** Number of 30-minute rows a booking covers. */
@@ -64,7 +64,8 @@ function errorMessage(error: unknown): string | null {
 export function BookingsTable({ className, date, ...props }: BookingsTableProps) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [dialog, setDialog] = useState<DialogState>({ mode: 'create' })
-  const selectedDate = date ?? formatDate(systemClock.now())
+  const clock = useClock()
+  const selectedDate = date ?? formatDate(clock.now())
   const { data, isPending, isError, error, refetch, isFetching } = useBookings(selectedDate)
   const bookings = data ?? NO_BOOKINGS
   const rows = layoutRows(bookings)
@@ -107,7 +108,7 @@ export function BookingsTable({ className, date, ...props }: BookingsTableProps)
       <div>
         <Button
           type="button"
-          disabled={!canCreateOn(selectedDate, systemClock)}
+          disabled={!canCreateOn(selectedDate, clock)}
           onClick={() => openDialog({ mode: 'create' })}
         >
           New booking
@@ -119,7 +120,7 @@ export function BookingsTable({ className, date, ...props }: BookingsTableProps)
           date={selectedDate}
           booking={dialog.booking}
           existing={bookings}
-          clock={systemClock}
+          clock={clock}
           isPending={active.isPending}
           error={errorMessage(active.error)}
           onSubmit={handleSubmit}
@@ -183,7 +184,7 @@ export function BookingsTable({ className, date, ...props }: BookingsTableProps)
                       {booking.title && (
                         <span className="block truncate font-medium">{booking.title}</span>
                       )}
-                      {canModify(booking, systemClock) && (
+                      {canModify(booking, clock) && (
                         <span className="mt-1 flex gap-2">
                           <Button
                             type="button"
