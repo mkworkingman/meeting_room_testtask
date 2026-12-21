@@ -86,7 +86,15 @@ In priority order:
 2. Automated a11y: `@axe-core/playwright` on each state (list, empty, error, open dialog), then a manual screen reader pass.
 3. An exploratory bug pass over the cases listed above, with a regression test for each bug found.
 4. Run these checks in CI on every push to `main`.
-5. A real backend behind the same `/api/bookings` contract, with server-side time and a time zone for the room.
+5. A real backend behind the same `/api/bookings` contract, with server-side time and a time zone for the room. It was not part of the task, so the mock API stays for now.
+
+## Wishlist
+
+Things I would like to add beyond the list above:
+
+- **More keyboard actions.** Select time slots with the keyboard (arrow keys to move between cells, Enter or Space to pick).
+- **Select slots with the mouse.** Click or drag across the cells of the table to choose the start and end time, instead of using only the form fields.
+- **A fuller AI harness setup if the app grows.** More project skills, subagents, hooks and checks for the AI tooling. The current `CLAUDE.md` and skills are enough for an app of this size.
 
 ## Time spent
 
