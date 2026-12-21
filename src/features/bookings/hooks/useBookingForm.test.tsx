@@ -1,0 +1,112 @@
+// @vitest-environment jsdom
+import { act, cleanup, renderHook } from '@testing-library/react'
+import type { SyntheticEvent } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { Booking, BookingInput, Clock } from '@/lib/types'
+import { useBookingForm, type UseBookingFormParams } from './useBookingForm'
+
+afterEach(cleanup)
+
+const DATE = '2026-12-22'
+// Monday 21 Dec 2026, 12:00: the selected date (tomorrow) is entirely in the future.
+const clock: Clock = { now: () => new Date(2026, 11, 21, 12, 0) }
+const existing: Booking[] = [{ id: 'a', date: DATE, start: '10:00', end: '11:00', title: 'Sync' }]
+
+const submitEvent = () =>
+  ({ preventDefault: vi.fn<() => void>() }) as unknown as SyntheticEvent<HTMLFormElement>
+
+function setup(overrides: Partial<UseBookingFormParams> = {}) {
+  const onSubmit = vi.fn<(input: BookingInput) => void>()
+  const initial: UseBookingFormParams = {
+    mode: 'create',
+    date: DATE,
+    existing,
+    clock,
+    onSubmit,
+    ...overrides,
+  }
+  const hook = renderHook((props: UseBookingFormParams) => useBookingForm(props), {
+    initialProps: initial,
+  })
+  return { onSubmit, initial, ...hook }
+}
+
+describe('useBookingForm', () => {
+  it('starts from the first slot that is not in the past today', () => {
+    const { result } = setup({ date: '2026-12-21' })
+    expect(result.current.start).toBe('12:30')
+    expect(result.current.end).toBe('13:00')
+  })
+
+  it('moves the end forward when the start passes it', () => {
+    const { result } = setup()
+    act(() => result.current.handleStartChange('15:00'))
+    expect(result.current.start).toBe('15:00')
+    expect(result.current.end).toBe('15:30')
+  })
+
+  it('keeps the end when it is still after the new start', () => {
+    const { result } = setup()
+    act(() => result.current.setEnd('12:00'))
+    act(() => result.current.handleStartChange('11:00'))
+    expect(result.current.end).toBe('12:00')
+  })
+
+  it('shows no error before the first submit attempt', () => {
+    const { result, onSubmit } = setup()
+    act(() => result.current.handleStartChange('10:00'))
+    act(() => result.current.setEnd('10:30'))
+    expect(result.current.message).toBeFalsy()
+    act(() => result.current.handleSubmit(submitEvent()))
+    expect(result.current.message).toMatch(/overlaps/)
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('prefers the local error over the server error', () => {
+    const { result } = setup({ error: 'Server says no.' })
+    expect(result.current.message).toBe('Server says no.')
+    act(() => result.current.handleStartChange('10:00'))
+    act(() => result.current.setEnd('10:30'))
+    act(() => result.current.handleSubmit(submitEvent()))
+    expect(result.current.message).toMatch(/overlaps/)
+  })
+
+  it('does not report the just-submitted booking as an overlap after the list refresh', () => {
+    const { result, rerender, initial, onSubmit } = setup()
+    act(() => result.current.handleStartChange('13:00'))
+    act(() => result.current.setEnd('14:00'))
+    act(() => result.current.handleSubmit(submitEvent()))
+    expect(onSubmit).toHaveBeenCalledWith({ date: DATE, start: '13:00', end: '14:00' })
+    const created: Booking = { id: 'new', date: DATE, start: '13:00', end: '14:00' }
+    rerender({ ...initial, existing: [...existing, created] })
+    expect(result.current.message).toBeFalsy()
+  })
+
+  it('is read-only for a started booking: blocks submit and shows the message', () => {
+    const started: Booking = { id: 'b', date: '2026-12-21', start: '11:00', end: '12:30' }
+    const { result, onSubmit } = setup({
+      mode: 'edit',
+      booking: started,
+      date: '2026-12-21',
+      existing: [started],
+    })
+    expect(result.current.readOnly).toBe(true)
+    expect(result.current.message).toMatch(/already started/)
+    act(() => result.current.handleSubmit(submitEvent()))
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('excludes the booking itself from the conflict check when editing', () => {
+    const { result, onSubmit } = setup({ mode: 'edit', booking: existing[0] })
+    expect(result.current.readOnly).toBe(false)
+    act(() => result.current.setEnd('11:30'))
+    act(() => result.current.handleSubmit(submitEvent()))
+    expect(result.current.message).toBeFalsy()
+    expect(onSubmit).toHaveBeenCalledWith({
+      date: DATE,
+      start: '10:00',
+      end: '11:30',
+      title: 'Sync',
+    })
+  })
+})
