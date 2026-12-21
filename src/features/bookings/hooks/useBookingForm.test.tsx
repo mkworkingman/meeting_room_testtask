@@ -38,6 +38,30 @@ describe('useBookingForm', () => {
     expect(result.current.end).toBe('14:30')
   })
 
+  it('starts from the first slot that is not booked', () => {
+    const booked: Booking[] = [
+      { id: 'b', date: DATE, start: '09:00', end: '10:30', title: 'Standup' },
+      { id: 'c', date: DATE, start: '11:00', end: '12:00', title: 'Sync' },
+    ]
+    const { result } = setup({ existing: booked })
+    expect(result.current.start).toBe('10:30')
+    expect(result.current.end).toBe('11:00')
+    expect(result.current.message).toBeFalsy()
+  })
+
+  it('keeps the first slot when the whole day is booked', () => {
+    const booked: Booking[] = [
+      { id: 'a', date: DATE, start: '09:00', end: '11:00', title: 'A' },
+      { id: 'b', date: DATE, start: '11:00', end: '13:00', title: 'B' },
+      { id: 'c', date: DATE, start: '13:00', end: '15:00', title: 'C' },
+      { id: 'd', date: DATE, start: '15:00', end: '17:00', title: 'D' },
+      { id: 'e', date: DATE, start: '17:00', end: '18:00', title: 'E' },
+    ]
+    const { result } = setup({ existing: booked })
+    expect(result.current.start).toBe('09:00')
+    expect(result.current.canSubmit).toBe(false)
+  })
+
   it('selects the last available end when the start changes', () => {
     const { result } = setup()
     act(() => result.current.handleStartChange('15:00'))

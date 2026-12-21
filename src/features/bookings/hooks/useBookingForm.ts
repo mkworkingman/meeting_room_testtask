@@ -30,9 +30,11 @@ export type UseBookingFormParams = {
   onSubmit: (input: BookingInput) => void
 }
 
-function defaultStart(date: string, clock: Clock): string {
-  const free = SLOTS.find((slot) => !isSlotInPast(date, slot.start, clock))
-  return (free ?? SLOTS[0]).start
+/** First start that can be booked; else the first one not in the past, so the error shows. */
+function defaultStart(date: string, context: ValidateContext): string {
+  const bookable = SLOTS.find((slot) => availableEnds(date, slot.start, context).length > 0)
+  const notPast = SLOTS.find((slot) => !isSlotInPast(date, slot.start, context.clock))
+  return (bookable ?? notPast ?? SLOTS[0]).start
 }
 
 function nextEnd(start: string): string {
@@ -60,7 +62,7 @@ export function useBookingForm({
   onSubmit,
 }: UseBookingFormParams) {
   const context = { existing, clock, excludeId: mode === 'edit' ? booking?.id : undefined }
-  const [start, setStart] = useState(() => booking?.start ?? defaultStart(date, clock))
+  const [start, setStart] = useState(() => booking?.start ?? defaultStart(date, context))
   const [end, setEnd] = useState(() => booking?.end ?? lastAvailableEnd(date, start, context))
   const [title, setTitle] = useState(booking?.title ?? '')
   // The input that was just sent. The list refresh that follows a save contains it, so it would

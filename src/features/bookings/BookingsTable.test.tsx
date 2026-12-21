@@ -223,11 +223,11 @@ describe('BookingsTable', () => {
 
     it('passes the loaded bookings to the dialog as existing', async () => {
       const user = userEvent.setup()
-      listMock.mockResolvedValue([booking({ start: '09:00', end: '10:00' })])
+      listMock.mockResolvedValue([booking({ start: '09:00', end: '18:00' })])
       renderTable({ date: '2099-01-05' })
       await screen.findByText('Planning')
       await user.click(screen.getByRole('button', { name: 'New booking' }))
-      // The dialog defaults to 09:00-09:30, which overlaps the loaded booking.
+      // The whole day is booked, so the dialog falls back to 09:00-09:30, which overlaps.
       await user.click(screen.getByRole('button', { name: 'Create' }))
       expect((await screen.findByRole('alert')).textContent).toContain('overlaps')
     })
