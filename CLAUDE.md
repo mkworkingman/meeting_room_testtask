@@ -3,14 +3,17 @@
 Interface for booking one meeting room. Task spec: `docs/meeting-room-booking-task.md`. If this file contradicts the spec or something is unclear, ask.
 
 ## Stack
+
 React, Vite, TypeScript (strict), TanStack Query, MSW + localStorage (mock API), Vitest, oxlint.
 
 ## Commands
+
 - `npm test` (Vitest)
 - `npx tsc -b`
 - `npm run lint` (oxlint)
 
 ## Structure
+
 - `src/lib`: types, time, rules, errors. Pure functions. No React, network or localStorage.
 - `src/api`: fetch client, `ApiError` with a `code`.
 - `src/mocks`: MSW server. Uses the rules from `src/lib`. Persists to localStorage.
@@ -18,12 +21,14 @@ React, Vite, TypeScript (strict), TanStack Query, MSW + localStorage (mock API),
 - `src/components`: shared components.
 
 ## Dependencies
+
 - api -> lib
 - mocks -> lib
 - features -> api, lib, components
 - UI never imports mocks or touches localStorage.
 
 ## Business rules
+
 - Working day 09:00-18:00. Time step 30 minutes.
 - `start < end`. Duration from 30 minutes to 2 hours.
 - Bookings must not overlap. Touching bookings (10-11 and 11-12) are not a conflict.
@@ -33,14 +38,17 @@ React, Vite, TypeScript (strict), TanStack Query, MSW + localStorage (mock API),
 - The server validates the rules too and may return a conflict even if the UI thought the slot was free.
 
 ## Time
+
 - Local time (browser), one time zone.
 - Dates are `YYYY-MM-DD`, times are `HH:mm`. Don't use `toISOString()` for dates.
 - Current time is passed into rules as a `Clock` parameter.
 
 ## API
+
 `GET /api/bookings?date=`, `POST /api/bookings`, `PATCH /api/bookings/:id`, `DELETE /api/bookings/:id`.
 
 Error codes (`ApiError.code`):
+
 - `VALIDATION` 422
 - `CONFLICT` 409
 - `NOT_FOUND` 404
@@ -49,10 +57,13 @@ Error codes (`ApiError.code`):
 After a 409: the form stays open, input is kept, a clear message is shown, the list is refreshed.
 
 ## UI states
+
 Loading, empty, error and form submission states. Responsive, basic accessibility.
 
 ## Working rules
+
 - Do only what is asked in the current prompt. Briefly describe the plan before coding.
 - For logic, write tests first.
 - Add new dependencies only after agreement.
 - After changes run `npm test`, `npx tsc -b` and `npm run lint`.
+- After making code changes run `npm run format` and `npm run lint`.
