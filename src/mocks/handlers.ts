@@ -1,4 +1,4 @@
-import { HttpResponse, http } from 'msw/http'
+import { HttpResponse, delay, http } from 'msw'
 import { ERROR_STATUS, mapViolation } from '@/lib/errors'
 import { checkModifiable, normalizeBookingInput, validateBooking } from '@/lib/rules'
 import { parseDate } from '@/lib/time'
@@ -14,6 +14,8 @@ const BASE = '/api/bookings'
 type Dependencies = {
   storage: BookingStorage
   clock: Clock
+  /** Simulated response time in ms. Defaults to none. */
+  latency?: { read?: number; write?: number }
 }
 
 function errorResponse(code: ApiErrorCode, message: string) {
@@ -66,9 +68,13 @@ function violationResponse(violation: Parameters<typeof mapViolation>[0]) {
   return errorResponse(code, message)
 }
 
-export function createHandlers({ storage, clock }: Dependencies) {
+export function createHandlers({ storage, clock, latency = {} }: Dependencies) {
+  const { read = 0, write = 0 } = latency
+  const wait = (ms: number) => (ms > 0 ? delay(ms) : undefined)
+
   return [
-    http.get(BASE, ({ request }) => {
+    http.get(BASE, async ({ request }) => {
+      await wait(read)
       const date = new URL(request.url).searchParams.get('date')
       if (date === null || parseDate(date) === null) {
         return validationError('Query parameter "date" must be in YYYY-MM-DD format.')
@@ -77,6 +83,7 @@ export function createHandlers({ storage, clock }: Dependencies) {
     }),
 
     http.post(BASE, async ({ request }) => {
+      await wait(write)
       const fields = await readFields(request)
       if (
         !fields ||
@@ -106,6 +113,7 @@ export function createHandlers({ storage, clock }: Dependencies) {
     }),
 
     http.patch(`${BASE}/:id`, async ({ request, params }) => {
+      await wait(write)
       const id = String(params.id)
       const existing = storage.get(id)
       if (!existing) return notFound()
@@ -142,7 +150,8 @@ export function createHandlers({ storage, clock }: Dependencies) {
       return HttpResponse.json(storage.update(id, merged))
     }),
 
-    http.delete(`${BASE}/:id`, ({ params }) => {
+    http.delete(`${BASE}/:id`, async ({ params }) => {
+      await wait(write)
       const id = String(params.id)
       const existing = storage.get(id)
       if (!existing) return notFound()
