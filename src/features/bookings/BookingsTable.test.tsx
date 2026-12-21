@@ -1,0 +1,38 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it } from 'vitest'
+import { BookingsTable } from './BookingsTable'
+
+afterEach(cleanup)
+
+describe('BookingsTable', () => {
+  it('lists every 30-minute slot of the working day, without a slot starting at closing time', () => {
+    render(<BookingsTable />)
+    const rows = within(screen.getByRole('table')).getAllByRole('row')
+    expect(rows).toHaveLength(18)
+    expect(rows[0]?.textContent).toBe('09:00')
+    expect(rows[17]?.textContent).toBe('17:30')
+    expect(screen.queryByText('18:00')).toBeNull()
+  })
+
+  it('exposes the table with an accessible name', () => {
+    render(<BookingsTable />)
+    expect(screen.getByRole('table', { name: 'Time slots for the selected day' })).toBeTruthy()
+  })
+
+  it('reaches the New booking button with the keyboard', async () => {
+    const user = userEvent.setup()
+    render(<BookingsTable />)
+    await user.tab()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'New booking' }))
+  })
+
+  it('sets data-slot, merges className last and spreads props on the root', () => {
+    render(<BookingsTable className="extra" data-testid="root" />)
+    const root = screen.getByTestId('root')
+    expect(root.dataset.slot).toBe('bookings-table')
+    expect(root.className).toContain('flex')
+    expect(root.className).toContain('extra')
+  })
+})
