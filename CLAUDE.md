@@ -74,4 +74,5 @@ Loading, empty, error and form submission states. Responsive, basic accessibilit
 - Before creating a UI element (button, input, etc.), check whether a component for it already exists in `src/components` (including `src/components/ui`). If it does, use it instead of raw HTML or new markup.
 - Add new dependencies only after agreement.
 - After changes run `npm test`, `npx tsc -b` and `npm run lint`.
+- Work only in the `main` branch. Don't create other branches, worktrees or pull requests; commit and push to `main`.
 - After making code changes run `npm run format` and `npm run lint`.
