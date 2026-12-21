@@ -115,6 +115,43 @@ describe('BookingDialog: create', () => {
     expect((screen.getByLabelText('Title (optional)') as HTMLInputElement).value).toBe('Kickoff')
   })
 
+  it('does not report its own booking as an overlap when the list refreshes after submit', async () => {
+    const { user, onSubmit, onOpenChange, onDelete, view } = setup()
+    await user.selectOptions(field('Start'), '13:00')
+    await user.selectOptions(field('End'), '14:00')
+    await user.click(screen.getByRole('button', { name: 'Create' }))
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+    // The list is refetched and now contains the booking that was just created.
+    const created: Booking = { id: 'new', date: DATE, start: '13:00', end: '14:00' }
+    view.rerender(
+      <BookingDialog
+        mode="create"
+        open
+        onOpenChange={onOpenChange}
+        date={DATE}
+        existing={[...existing, created]}
+        clock={clock}
+        isPending
+        onSubmit={onSubmit}
+        onDelete={onDelete}
+      />,
+    )
+    expect(screen.queryByRole('alert')).toBeNull()
+    view.rerender(
+      <BookingDialog
+        mode="create"
+        open
+        onOpenChange={onOpenChange}
+        date={DATE}
+        existing={[...existing, created]}
+        clock={clock}
+        onSubmit={onSubmit}
+        onDelete={onDelete}
+      />,
+    )
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
   it('disables the controls and cannot be closed by the button while pending', () => {
     setup({ isPending: true })
     expect((screen.getByRole('button', { name: 'Saving…' }) as HTMLButtonElement).disabled).toBe(

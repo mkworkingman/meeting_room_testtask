@@ -1,4 +1,4 @@
-import * as React from 'react'
+import { useId, useRef, useState, type ReactNode, type SyntheticEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -73,7 +73,7 @@ export function BookingDialog({
 }: BookingDialogProps) {
   const copy = COPY[mode]
   // The dialog is controlled and has no Radix Trigger, so Radix cannot restore focus on its own.
-  const openerRef = React.useRef<HTMLElement | null>(null)
+  const openerRef = useRef<HTMLElement | null>(null)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -121,7 +121,7 @@ export function BookingDialog({
   )
 }
 
-function ErrorMessage({ children }: { children: React.ReactNode }) {
+function ErrorMessage({ children }: { children: ReactNode }) {
   return (
     <p role="alert" className="text-sm text-destructive">
       {children}
@@ -181,6 +181,12 @@ function nextEnd(start: string): string {
   return SLOTS.find((slot) => slot.start === start)?.end ?? SLOTS[0].end
 }
 
+function isSameInput(a: BookingInput, b: BookingInput | null): boolean {
+  return (
+    b !== null && a.date === b.date && a.start === b.start && a.end === b.end && a.title === b.title
+  )
+}
+
 function BookingForm({
   mode,
   date,
@@ -193,11 +199,14 @@ function BookingForm({
   onCancel,
   onSubmit,
 }: BookingFormProps) {
-  const id = React.useId()
-  const [start, setStart] = React.useState(() => booking?.start ?? defaultStart(date, clock))
-  const [end, setEnd] = React.useState(() => booking?.end ?? nextEnd(start))
-  const [title, setTitle] = React.useState(booking?.title ?? '')
-  const [attempted, setAttempted] = React.useState(false)
+  const id = useId()
+  const [start, setStart] = useState(() => booking?.start ?? defaultStart(date, clock))
+  const [end, setEnd] = useState(() => booking?.end ?? nextEnd(start))
+  const [title, setTitle] = useState(booking?.title ?? '')
+  const [attempted, setAttempted] = useState(false)
+  // The input that was just sent. The list refresh that follows a save contains it, so it would
+  // otherwise be reported as an overlap with itself while the dialog is still closing.
+  const [submitted, setSubmitted] = useState<BookingInput | null>(null)
 
   const readOnly = mode === 'edit' && booking !== undefined && !canModify(booking, clock)
   const input: BookingInput = normalizeBookingInput({
@@ -213,16 +222,17 @@ function BookingForm({
   })
   const localError = readOnly
     ? READ_ONLY_MESSAGE
-    : attempted && violation
+    : attempted && violation && !isSameInput(input, submitted)
       ? mapViolation(violation).message
       : null
   const message = localError ?? error
   const errorId = `${id}-error`
 
-  function handleSubmit(event: React.SyntheticEvent<HTMLFormElement>) {
+  function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault()
     setAttempted(true)
     if (violation || readOnly) return
+    setSubmitted(input)
     onSubmit(input)
   }
 

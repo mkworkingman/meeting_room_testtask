@@ -1,6 +1,6 @@
 import { BookingsTable } from './features/bookings/BookingsTable'
 import { DateNavigator } from './features/bookings/DateNavigator'
-import { useUrlDate } from './features/bookings/useUrlDate'
+import { useUrlDate } from './features/bookings/hooks/useUrlDate'
 
 function App() {
   const [date, setDate] = useUrlDate()

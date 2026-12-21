@@ -17,7 +17,8 @@ React, Vite, TypeScript (strict), Tailwind CSS, shadcn/ui (Radix UI primitives; 
 - `src/lib`: types, time, rules, errors. Pure functions. No React, network or localStorage.
 - `src/api`: fetch client, `ApiError` with a `code`.
 - `src/mocks`: MSW server. Uses the rules from `src/lib`. Persists to localStorage.
-- `src/features/bookings`: UI and hooks.
+- `src/features/bookings`: UI components.
+- `src/features/bookings/hooks`: all hooks of the feature, with their tests.
 - `src/components`: shared components.
 
 ## Dependencies
@@ -26,6 +27,12 @@ React, Vite, TypeScript (strict), Tailwind CSS, shadcn/ui (Radix UI primitives; 
 - mocks -> lib
 - features -> api, lib, components
 - UI never imports mocks or touches localStorage.
+
+## React
+
+- Import hooks by name: `import { useState } from 'react'`. Don't write `React.useState`, `React.useEffect` etc. and don't use `import * as React`.
+- Import React types by name too (`type ReactNode`, `type ComponentProps`). shadcn/ui files in `src/components/ui` are generated and are left as they are.
+- Custom hooks go to `src/features/bookings/hooks`, one hook per file named `useX.ts`, test next to it.
 
 ## Business rules
 
