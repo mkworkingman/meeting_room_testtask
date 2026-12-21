@@ -1,21 +1,15 @@
+import type * as React from 'react'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import { generateSlots } from '@/lib/time'
 
-const FIRST_SLOT_MINUTES = 9 * 60
-const LAST_SLOT_MINUTES = 18 * 60
-const STEP_MINUTES = 30
+const SLOTS = generateSlots()
 
-function pad(value: number): string {
-  return String(value).padStart(2, '0')
-}
+type BookingsTableProps = React.ComponentProps<'section'>
 
-const TIME_SLOTS: string[] = []
-for (let m = FIRST_SLOT_MINUTES; m <= LAST_SLOT_MINUTES; m += STEP_MINUTES) {
-  TIME_SLOTS.push(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`)
-}
-
-export function BookingsTable() {
+export function BookingsTable({ className, ...props }: BookingsTableProps) {
   return (
-    <section className="flex flex-col gap-4">
+    <section data-slot="bookings-table" className={cn('flex flex-col gap-4', className)} {...props}>
       <div>
         <Button
           type="button"
@@ -34,9 +28,9 @@ export function BookingsTable() {
           className="w-full border-collapse text-left text-sm"
         >
           <tbody>
-            {TIME_SLOTS.map((time) => (
-              <tr key={time} className="border-b border-border last:border-b-0">
-                <td className="px-4 py-3">{time}</td>
+            {SLOTS.map((slot) => (
+              <tr key={slot.start} className="border-b border-border last:border-b-0">
+                <td className="px-4 py-3">{slot.start}</td>
               </tr>
             ))}
           </tbody>

@@ -1,13 +1,19 @@
+import type * as React from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
 
-type DateNavigatorProps = {
+type DateNavigatorProps = React.ComponentProps<'div'> & {
   date: string
 }
 
-export function DateNavigator({ date }: DateNavigatorProps) {
+export function DateNavigator({ date, className, ...props }: DateNavigatorProps) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div
+      data-slot="date-navigator"
+      className={cn('flex flex-wrap items-center gap-2', className)}
+      {...props}
+    >
       <label htmlFor="date" className="text-sm font-medium text-text">
         Date
       </label>
