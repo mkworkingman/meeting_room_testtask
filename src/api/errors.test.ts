@@ -39,6 +39,20 @@ describe('ApiError', () => {
       expect(error.message).not.toBe('')
     })
 
+    it('reads conflictId from the body', async () => {
+      const error = await ApiError.fromResponse(
+        response(409, { code: 'CONFLICT', message: 'Overlaps', conflictId: 'b-1' }),
+      )
+      expect(error.conflictId).toBe('b-1')
+    })
+
+    it('has no conflictId when the body has none or it is not a string', async () => {
+      expect((await ApiError.fromResponse(response(409, {}))).conflictId).toBeUndefined()
+      expect(
+        (await ApiError.fromResponse(response(409, { conflictId: 5 }))).conflictId,
+      ).toBeUndefined()
+    })
+
     it('ignores an unknown code in the body', async () => {
       const error = await ApiError.fromResponse(response(404, { code: 'WAT', message: 'x' }))
       expect(error.code).toBe('NOT_FOUND')

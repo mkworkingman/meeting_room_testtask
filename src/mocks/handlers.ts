@@ -18,8 +18,8 @@ type Dependencies = {
   latency?: { read?: number; write?: number }
 }
 
-function errorResponse(code: ApiErrorCode, message: string) {
-  return HttpResponse.json({ code, message }, { status: ERROR_STATUS[code] })
+function errorResponse(code: ApiErrorCode, message: string, conflictId?: string) {
+  return HttpResponse.json({ code, message, conflictId }, { status: ERROR_STATUS[code] })
 }
 
 const validationError = (message: string) => errorResponse('VALIDATION', message)
@@ -64,8 +64,8 @@ function simulatedFailure(title: string | undefined) {
 }
 
 function violationResponse(violation: Parameters<typeof mapViolation>[0]) {
-  const { code, message } = mapViolation(violation)
-  return errorResponse(code, message)
+  const { code, message, conflictId } = mapViolation(violation)
+  return errorResponse(code, message, conflictId)
 }
 
 export function createHandlers({ storage, clock, latency = {} }: Dependencies) {

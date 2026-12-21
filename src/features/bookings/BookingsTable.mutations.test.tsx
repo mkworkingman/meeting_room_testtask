@@ -82,6 +82,28 @@ describe('create', () => {
     expect(api.storage.list(DAY)).toHaveLength(1)
   })
 
+  it('on a 409 highlights the clashing booking only, and clears it when the dialog closes', async () => {
+    const user = userEvent.setup()
+    api.storage.create(slot({ start: '13:00', end: '14:00', title: 'Other' }))
+    renderTable()
+    await screen.findByText('Other')
+    await user.click(screen.getByRole('button', { name: 'New booking' }))
+    await user.selectOptions(field('Start'), '10:00')
+    await user.selectOptions(field('End'), '11:00')
+    api.storage.create(slot({ start: '10:30', end: '11:30', title: 'Taken' }))
+    await user.click(within(dialog()).getByRole('button', { name: 'Create' }))
+
+    const taken = (await screen.findByText('Taken')).closest('td')
+    const other = screen.getByText('Other').closest('td')
+    await waitFor(() => expect(taken?.hasAttribute('data-conflict')).toBe(true))
+    expect(within(taken as HTMLElement).getByText('Clashes with your booking')).toBeTruthy()
+    expect(other?.hasAttribute('data-conflict')).toBe(false)
+
+    await user.click(within(dialog()).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(taken?.hasAttribute('data-conflict')).toBe(false)
+  })
+
   it('after a 409 the user can fix the time and save', async () => {
     const user = userEvent.setup()
     renderTable()

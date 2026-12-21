@@ -15,11 +15,14 @@ function isApiErrorCode(value: unknown): value is ApiErrorCode {
 
 export class ApiError extends Error {
   readonly code: ApiErrorCode
+  /** Id of the booking that caused a CONFLICT, when the server tells. */
+  readonly conflictId?: string
 
-  constructor(code: ApiErrorCode, message: string) {
+  constructor(code: ApiErrorCode, message: string, conflictId?: string) {
     super(message)
     this.name = 'ApiError'
     this.code = code
+    this.conflictId = conflictId
   }
 
   /** Builds an ApiError from a non-2xx response. Body `{ code, message }` wins over the status. */
@@ -36,6 +39,7 @@ export class ApiError extends Error {
       : (STATUS_TO_CODE[response.status] ?? 'SERVER')
     const message =
       typeof data.message === 'string' && data.message ? data.message : DEFAULT_MESSAGE
-    return new ApiError(code, message)
+    const conflictId = typeof data.conflictId === 'string' ? data.conflictId : undefined
+    return new ApiError(code, message, conflictId)
   }
 }

@@ -75,6 +75,9 @@ export function BookingsTable({ className, date, ...props }: BookingsTableProps)
   const update = useUpdateBooking()
   const remove = useDeleteBooking()
   const active = { create, edit: update, delete: remove }[dialog.mode]
+  // The clashing booking is highlighted only while the dialog with the error is open.
+  const conflictId =
+    dialogOpen && active.error instanceof ApiError ? active.error.conflictId : undefined
 
   function openDialog(next: DialogState) {
     create.reset()
@@ -186,8 +189,18 @@ export function BookingsTable({ className, date, ...props }: BookingsTableProps)
                     {booking ? (
                       <td
                         rowSpan={rowSpan(booking)}
-                        className="border-l-4 border-accent bg-accent/10 px-4 py-1 align-top"
+                        data-conflict={booking.id === conflictId || undefined}
+                        className={cn(
+                          'border-l-4 border-accent bg-accent/10 px-4 py-1 align-top',
+                          booking.id === conflictId &&
+                            'border-destructive bg-destructive/10 ring-2 ring-inset ring-destructive',
+                        )}
                       >
+                        {booking.id === conflictId && (
+                          <span className="block text-xs font-medium text-destructive">
+                            Clashes with your booking
+                          </span>
+                        )}
                         <span className="block text-xs text-text-muted">
                           {booking.start}–{booking.end}
                         </span>

@@ -25,6 +25,14 @@ describe('mapViolation', () => {
     expect(result.status).toBe(409)
   })
 
+  it('passes the id of the clashing booking for OVERLAP', () => {
+    expect(mapViolation({ rule: 'OVERLAP', conflictId: 'a' }).conflictId).toBe('a')
+  })
+
+  it('has no conflictId for other rules', () => {
+    expect(mapViolation({ rule: 'TOO_LONG' }).conflictId).toBeUndefined()
+  })
+
   const validationRules: RuleViolation[] = [
     { rule: 'INVALID_RANGE' },
     { rule: 'TOO_LONG' },

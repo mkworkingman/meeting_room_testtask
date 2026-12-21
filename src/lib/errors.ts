@@ -12,6 +12,8 @@ export type MappedError = {
   code: ApiErrorCode
   status: number
   message: string
+  /** Id of the booking that clashes with the request. Only for CONFLICT. */
+  conflictId?: string
 }
 
 function codeFor(violation: RuleViolation): ApiErrorCode {
@@ -38,5 +40,6 @@ function messageFor(violation: RuleViolation): string {
 /** Turns a rule violation into the ApiError code, HTTP status and message. */
 export function mapViolation(violation: RuleViolation): MappedError {
   const code = codeFor(violation)
-  return { code, status: ERROR_STATUS[code], message: messageFor(violation) }
+  const mapped = { code, status: ERROR_STATUS[code], message: messageFor(violation) }
+  return violation.rule === 'OVERLAP' ? { ...mapped, conflictId: violation.conflictId } : mapped
 }

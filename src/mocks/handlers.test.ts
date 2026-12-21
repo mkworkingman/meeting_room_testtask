@@ -108,6 +108,12 @@ describe('POST /api/bookings', () => {
     expect(storage.list(FUTURE)).toHaveLength(1)
   })
 
+  it('sends the id of the clashing booking with the 409', async () => {
+    const taken = storage.create(slot('10:00', '11:00'))
+    const error = await ApiError.fromResponse(await post(slot('10:30', '11:30')))
+    expect(error.conflictId).toBe(taken.id)
+  })
+
   it('stores the normalized time when start and end are swapped', async () => {
     const response = await post(slot('11:00', '10:00'))
     expect(response.status).toBe(201)
