@@ -10,9 +10,11 @@ import {
   WORK_DAY_END,
   type Slot,
 } from '@/lib/time'
-import type { Booking, Clock } from '@/lib/types'
-import { BookingDialog } from './BookingDialog'
+import { canModify } from '@/lib/rules'
+import type { Booking, BookingInput, Clock } from '@/lib/types'
+import { BookingDialog, type BookingDialogMode } from './BookingDialog'
 import { useBookings } from './useBookings'
+import { useCreateBooking, useDeleteBooking, useUpdateBooking } from './useBookingMutations'
 
 const ROW_HEIGHT = '3rem'
 const SLOTS = generateSlots()
@@ -49,28 +51,72 @@ type BookingsTableProps = React.ComponentProps<'section'> & {
   date?: string
 }
 
+type DialogState = { mode: BookingDialogMode; booking?: Booking }
+
+function errorMessage(error: unknown): string | null {
+  if (!error) return null
+  return error instanceof ApiError ? error.message : 'Something went wrong. Please try again.'
+}
+
 export function BookingsTable({ className, date, ...props }: BookingsTableProps) {
-  const [createOpen, setCreateOpen] = React.useState(false)
+  const [dialogOpen, setDialogOpen] = React.useState(false)
+  const [dialog, setDialog] = React.useState<DialogState>({ mode: 'create' })
   const selectedDate = date ?? formatDate(systemClock.now())
   const { data, isPending, isError, error, refetch, isFetching } = useBookings(selectedDate)
   const bookings = data ?? NO_BOOKINGS
   const rows = layoutRows(bookings)
+
+  const create = useCreateBooking()
+  const update = useUpdateBooking()
+  const remove = useDeleteBooking()
+  const active = { create, edit: update, delete: remove }[dialog.mode]
+
+  function openDialog(next: DialogState) {
+    create.reset()
+    update.reset()
+    remove.reset()
+    setDialog(next)
+    setDialogOpen(true)
+  }
+
+  // A pending request keeps the dialog open; so does a failed one (the error is shown inside).
+  const closeDialog = () => setDialogOpen(false)
+
+  function handleOpenChange(open: boolean) {
+    if (open) setDialogOpen(true)
+    else if (!active.isPending) closeDialog()
+  }
+
+  function handleSubmit(input: BookingInput) {
+    if (dialog.mode === 'edit' && dialog.booking) {
+      update.mutate({ booking: dialog.booking, input }, { onSuccess: closeDialog })
+    } else {
+      create.mutate(input, { onSuccess: closeDialog })
+    }
+  }
+
+  function handleDelete() {
+    if (dialog.booking) remove.mutate(dialog.booking, { onSuccess: closeDialog })
+  }
+
   return (
     <section data-slot="bookings-table" className={cn('flex flex-col gap-4', className)} {...props}>
       <div>
-        <Button type="button" onClick={() => setCreateOpen(true)}>
+        <Button type="button" onClick={() => openDialog({ mode: 'create' })}>
           New booking
         </Button>
         <BookingDialog
-          mode="create"
-          open={createOpen}
-          onOpenChange={setCreateOpen}
+          mode={dialog.mode}
+          open={dialogOpen}
+          onOpenChange={handleOpenChange}
           date={selectedDate}
+          booking={dialog.booking}
           existing={bookings}
           clock={systemClock}
-          // TODO: replace with the real create mutation
-          onSubmit={() => setCreateOpen(false)}
-          onDelete={() => {}}
+          isPending={active.isPending}
+          error={errorMessage(active.error)}
+          onSubmit={handleSubmit}
+          onDelete={handleDelete}
         />
       </div>
       {isPending && <output className="text-sm text-muted-foreground">Loading bookings…</output>}
@@ -129,6 +175,28 @@ export function BookingsTable({ className, date, ...props }: BookingsTableProps)
                       </span>
                       {booking.title && (
                         <span className="block truncate font-medium">{booking.title}</span>
+                      )}
+                      {canModify(booking, systemClock) && (
+                        <span className="mt-1 flex gap-2">
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            aria-label={`Edit booking ${booking.start}–${booking.end}`}
+                            onClick={() => openDialog({ mode: 'edit', booking })}
+                          >
+                            Edit
+                          </Button>
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            aria-label={`Delete booking ${booking.start}–${booking.end}`}
+                            onClick={() => openDialog({ mode: 'delete', booking })}
+                          >
+                            Delete
+                          </Button>
+                        </span>
                       )}
                     </td>
                   ) : covered ? null : (
