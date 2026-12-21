@@ -1,28 +1,40 @@
-import type * as React from 'react'
+import * as React from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { generateSlots, WORK_DAY_END } from '@/lib/time'
+import { formatDate, generateSlots, WORK_DAY_END } from '@/lib/time'
+import type { Clock } from '@/lib/types'
+import { BookingDialog } from './BookingDialog'
 
 const ROW_HEIGHT = '3rem'
 const SLOTS = generateSlots()
 const LABELS = [...SLOTS.map((slot) => slot.start), WORK_DAY_END]
 
-type BookingsTableProps = React.ComponentProps<'section'>
+const systemClock: Clock = { now: () => new Date() }
 
-export function BookingsTable({ className, ...props }: BookingsTableProps) {
+type BookingsTableProps = React.ComponentProps<'section'> & {
+  /** Selected day, `YYYY-MM-DD`. Defaults to today. */
+  date?: string
+}
+
+export function BookingsTable({ className, date, ...props }: BookingsTableProps) {
+  const [createOpen, setCreateOpen] = React.useState(false)
   return (
     <section data-slot="bookings-table" className={cn('flex flex-col gap-4', className)} {...props}>
       <div>
-        <Button
-          type="button"
-          onClick={() => {
-            // TODO: replace with real handler in hooks step
-            // oxlint-disable-next-line no-console
-            console.log('new booking')
-          }}
-        >
+        <Button type="button" onClick={() => setCreateOpen(true)}>
           New booking
         </Button>
+        <BookingDialog
+          mode="create"
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          date={date ?? formatDate(systemClock.now())}
+          existing={[]}
+          clock={systemClock}
+          // TODO: replace with real create mutation and bookings list in hooks step
+          onSubmit={() => setCreateOpen(false)}
+          onDelete={() => {}}
+        />
       </div>
       <div className="flex py-3">
         <div

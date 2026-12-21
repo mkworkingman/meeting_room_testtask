@@ -37,6 +37,16 @@ describe('BookingsTable', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'New booking' }))
   })
 
+  it('opens the new booking dialog on button click and closes it with Escape', async () => {
+    const user = userEvent.setup()
+    render(<BookingsTable date="2099-01-05" />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'New booking' }))
+    expect(screen.getByRole('dialog', { name: 'New booking' })).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('sets data-slot, merges className last and spreads props on the root', () => {
     render(<BookingsTable className="extra" data-testid="root" />)
     const root = screen.getByTestId('root')

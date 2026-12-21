@@ -9,7 +9,7 @@ function App() {
       <main className="mx-auto flex max-w-3xl flex-col gap-6 p-4 sm:p-8">
         <h1 className="text-2xl font-semibold">Meeting room booking</h1>
         <DateNavigator date={PLACEHOLDER_DATE} />
-        <BookingsTable />
+        <BookingsTable date={PLACEHOLDER_DATE} />
       </main>
     </div>
   )
