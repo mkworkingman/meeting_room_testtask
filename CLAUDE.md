@@ -64,6 +64,7 @@ Loading, empty, error and form submission states. Responsive, basic accessibilit
 
 - Do only what is asked in the current prompt. Briefly describe the plan before coding.
 - For logic, write tests first.
+- Before creating a UI element (button, input, etc.), check whether a component for it already exists in `src/components` (including `src/components/ui`). If it does, use it instead of raw HTML or new markup.
 - Add new dependencies only after agreement.
 - After changes run `npm test`, `npx tsc -b` and `npm run lint`.
 - After making code changes run `npm run format` and `npm run lint`.

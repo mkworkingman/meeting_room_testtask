@@ -1,10 +1,24 @@
+import { Button } from '@/components/ui/button'
+
+const FIRST_SLOT_MINUTES = 9 * 60
+const LAST_SLOT_MINUTES = 18 * 60
+const STEP_MINUTES = 30
+
+function pad(value: number): string {
+  return String(value).padStart(2, '0')
+}
+
+const TIME_SLOTS: string[] = []
+for (let m = FIRST_SLOT_MINUTES; m <= LAST_SLOT_MINUTES; m += STEP_MINUTES) {
+  TIME_SLOTS.push(`${pad(Math.floor(m / 60))}:${pad(m % 60)}`)
+}
+
 export function BookingsTable() {
   return (
     <section className="flex flex-col gap-4">
       <div>
-        <button
+        <Button
           type="button"
-          className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-surface hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           onClick={() => {
             // TODO: replace with real handler in hooks step
             // oxlint-disable-next-line no-console
@@ -12,32 +26,19 @@ export function BookingsTable() {
           }}
         >
           New booking
-        </button>
+        </Button>
       </div>
       <div className="overflow-x-auto rounded-md border border-border bg-surface">
-        <table className="w-full min-w-xl border-collapse text-left text-sm">
-          <caption className="p-3 text-left text-sm text-text-muted">
-            Bookings for the selected day
-          </caption>
-          <thead className="border-y border-border text-text-muted">
-            <tr>
-              <th scope="col" className="px-4 py-3 font-medium">
-                Time
-              </th>
-              <th scope="col" className="px-4 py-3 font-medium">
-                Title
-              </th>
-              <th scope="col" className="px-4 py-3 font-medium">
-                Actions
-              </th>
-            </tr>
-          </thead>
+        <table
+          aria-label="Time slots for the selected day"
+          className="w-full border-collapse text-left text-sm"
+        >
           <tbody>
-            <tr>
-              <td colSpan={3} className="px-4 py-8 text-center text-text-muted">
-                No bookings for this day
-              </td>
-            </tr>
+            {TIME_SLOTS.map((time) => (
+              <tr key={time} className="border-b border-border last:border-b-0">
+                <td className="px-4 py-3">{time}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
