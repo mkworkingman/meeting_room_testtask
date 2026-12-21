@@ -1,10 +1,9 @@
-import { useState } from 'react'
 import { BookingsTable } from './features/bookings/BookingsTable'
 import { DateNavigator } from './features/bookings/DateNavigator'
-import { formatDate } from './lib/time'
+import { useUrlDate } from './features/bookings/useUrlDate'
 
 function App() {
-  const [date, setDate] = useState(() => formatDate(new Date()))
+  const [date, setDate] = useUrlDate()
 
   return (
     <div className="min-h-screen bg-bg text-text">
