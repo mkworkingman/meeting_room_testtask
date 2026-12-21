@@ -1,4 +1,4 @@
-import * as React from 'react'
+import { useState, type ComponentProps } from 'react'
 import { ApiError } from '@/api/errors'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -13,8 +13,8 @@ import {
 import { canModify } from '@/lib/rules'
 import type { Booking, BookingInput, Clock } from '@/lib/types'
 import { BookingDialog, type BookingDialogMode } from './BookingDialog'
-import { useBookings } from './useBookings'
-import { useCreateBooking, useDeleteBooking, useUpdateBooking } from './useBookingMutations'
+import { useBookings } from './hooks/useBookings'
+import { useCreateBooking, useDeleteBooking, useUpdateBooking } from './hooks/useBookingMutations'
 
 const ROW_HEIGHT = '3rem'
 const SLOTS = generateSlots()
@@ -46,7 +46,7 @@ function layoutRows(bookings: readonly Booking[]): Row[] {
   })
 }
 
-type BookingsTableProps = React.ComponentProps<'section'> & {
+type BookingsTableProps = ComponentProps<'section'> & {
   /** Selected day, `YYYY-MM-DD`. Defaults to today. */
   date?: string
 }
@@ -59,8 +59,8 @@ function errorMessage(error: unknown): string | null {
 }
 
 export function BookingsTable({ className, date, ...props }: BookingsTableProps) {
-  const [dialogOpen, setDialogOpen] = React.useState(false)
-  const [dialog, setDialog] = React.useState<DialogState>({ mode: 'create' })
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [dialog, setDialog] = useState<DialogState>({ mode: 'create' })
   const selectedDate = date ?? formatDate(systemClock.now())
   const { data, isPending, isError, error, refetch, isFetching } = useBookings(selectedDate)
   const bookings = data ?? NO_BOOKINGS

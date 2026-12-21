@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/api/errors'
 import type { Booking, BookingInput, Clock } from '@/lib/types'
-import { createTestApi } from './testApi'
+import { createTestApi } from '../testApi'
 import { useBookings } from './useBookings'
 import { useCreateBooking, useDeleteBooking, useUpdateBooking } from './useBookingMutations'
 

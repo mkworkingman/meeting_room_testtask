@@ -1,4 +1,4 @@
-import * as React from 'react'
+import { useCallback, useState, useSyncExternalStore } from 'react'
 import { formatDate, parseDate } from '@/lib/time'
 
 const PARAM = 'date'
@@ -30,12 +30,12 @@ function readDate(search: string): string | null {
  * so browser back and forward move between days.
  */
 export function useUrlDate(): [string, (date: string) => void] {
-  const search = React.useSyncExternalStore(subscribe, getSearch, getServerSearch)
+  const search = useSyncExternalStore(subscribe, getSearch, getServerSearch)
   // Today is fixed at mount, like the rest of the page, so render stays pure.
-  const [today] = React.useState(() => formatDate(new Date()))
+  const [today] = useState(() => formatDate(new Date()))
   const date = readDate(search) ?? today
 
-  const setDate = React.useCallback((next: string) => {
+  const setDate = useCallback((next: string) => {
     if (parseDate(next) === null) return
     if (readDate(window.location.search) === next) return
     const url = new URL(window.location.href)
