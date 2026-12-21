@@ -1,7 +1,11 @@
 import type { Booking, BookingInput } from '@/lib/types'
 import { ApiError } from './errors'
 
-const BASE_URL = '/api/bookings'
+// Empty or unset VITE_API_URL -> relative URL (same origin, MSW mocks).
+function baseUrl(): string {
+  const origin = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
+  return `${origin}/api/bookings`
+}
 
 async function request(url: string, init?: RequestInit): Promise<Response> {
   let response: Response
@@ -23,20 +27,20 @@ function jsonInit(method: string, body: unknown): RequestInit {
 }
 
 export async function listBookings(date: string): Promise<Booking[]> {
-  const response = await request(`${BASE_URL}?date=${encodeURIComponent(date)}`)
+  const response = await request(`${baseUrl()}?date=${encodeURIComponent(date)}`)
   return response.json()
 }
 
 export async function createBooking(input: BookingInput): Promise<Booking> {
-  const response = await request(BASE_URL, jsonInit('POST', input))
+  const response = await request(baseUrl(), jsonInit('POST', input))
   return response.json()
 }
 
 export async function updateBooking(id: string, patch: Partial<BookingInput>): Promise<Booking> {
-  const response = await request(`${BASE_URL}/${encodeURIComponent(id)}`, jsonInit('PATCH', patch))
+  const response = await request(`${baseUrl()}/${encodeURIComponent(id)}`, jsonInit('PATCH', patch))
   return response.json()
 }
 
 export async function deleteBooking(id: string): Promise<void> {
-  await request(`${BASE_URL}/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  await request(`${baseUrl()}/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }

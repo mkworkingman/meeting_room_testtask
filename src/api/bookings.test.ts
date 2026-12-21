@@ -24,6 +24,7 @@ beforeEach(() => {
 afterEach(() => {
   fetchMock.mockReset()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })
 
 function lastCall() {
@@ -109,5 +110,29 @@ describe('errors', () => {
       name: 'ApiError',
       code: 'SERVER',
     })
+  })
+})
+
+describe('VITE_API_URL', () => {
+  beforeEach(() => {
+    fetchMock.mockImplementation(() => Promise.resolve(json(200, [])))
+  })
+
+  it.each([[''], [undefined]])('uses the relative /api/bookings when it is %j', async (value) => {
+    vi.stubEnv('VITE_API_URL', value as string)
+    await listBookings('2026-12-22')
+    expect(lastCall().url).toBe('/api/bookings?date=2026-12-22')
+  })
+
+  it('prefixes requests with the configured backend', async () => {
+    vi.stubEnv('VITE_API_URL', 'https://example.com')
+    await listBookings('2026-12-22')
+    expect(lastCall().url).toBe('https://example.com/api/bookings?date=2026-12-22')
+  })
+
+  it('does not produce a double slash for a trailing slash', async () => {
+    vi.stubEnv('VITE_API_URL', 'https://example.com/')
+    await deleteBooking('b1')
+    expect(lastCall().url).toBe('https://example.com/api/bookings/b1')
   })
 })
