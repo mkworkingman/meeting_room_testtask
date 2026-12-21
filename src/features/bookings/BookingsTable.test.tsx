@@ -119,10 +119,23 @@ describe('BookingsTable', () => {
   })
 
   describe('loading bookings', () => {
-    it('shows a loading state while the request is pending', () => {
+    it('shows a spinner over the table while the request is pending', () => {
       listMock.mockReturnValue(new Promise(() => {}))
       renderTable({ date: '2099-01-05' })
-      expect(screen.getByRole('status').textContent).toContain('Loading')
+      expect(screen.getByRole('status').textContent).toBe('Loading. Please wait.')
+      const container = screen.getByTestId('table-container')
+      expect(container.getAttribute('aria-busy')).toBe('true')
+      expect(container.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
+      // The table stays rendered, so the layout keeps its height.
+      expect(within(container).getByRole('table', { hidden: true })).toBeTruthy()
+      expect(screen.queryByText('No bookings for this day.')).toBeNull()
+    })
+
+    it('removes the busy state and spinner once bookings are loaded', async () => {
+      renderTable({ date: '2099-01-05' })
+      await screen.findByText('No bookings for this day.')
+      expect(screen.getByTestId('table-container').getAttribute('aria-busy')).toBe('false')
+      expect(screen.queryByRole('status')).toBeNull()
     })
 
     it('requests the bookings of the selected date', async () => {

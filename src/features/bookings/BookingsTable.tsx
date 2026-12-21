@@ -1,3 +1,4 @@
+import { Loader2Icon } from 'lucide-react'
 import { useState, type ComponentProps } from 'react'
 import { ApiError } from '@/api/errors'
 import { Button } from '@/components/ui/button'
@@ -127,7 +128,6 @@ export function BookingsTable({ className, date, ...props }: BookingsTableProps)
           onDelete={handleDelete}
         />
       </div>
-      {isPending && <output className="text-sm text-muted-foreground">Loading bookings…</output>}
       {isError && (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">
           <p>{error instanceof ApiError ? error.message : 'Could not load bookings.'}</p>
@@ -144,78 +144,89 @@ export function BookingsTable({ className, date, ...props }: BookingsTableProps)
       {!isPending && !isError && bookings.length === 0 && (
         <p className="text-sm text-muted-foreground">No bookings for this day.</p>
       )}
-      <div className="flex py-3">
+      <div data-testid="table-container" aria-busy={isPending} className="relative">
+        {isPending && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2">
+            <Loader2Icon aria-hidden="true" className="size-8 animate-spin text-muted-foreground" />
+            <output className="text-sm text-muted-foreground">Loading. Please wait.</output>
+          </div>
+        )}
         <div
-          data-testid="time-gutter"
-          aria-hidden="true"
-          className="relative w-14 shrink-0"
-          style={{ height: `calc(${SLOTS.length} * ${ROW_HEIGHT})` }}
+          inert={isPending}
+          className={cn('flex py-3', isPending && 'pointer-events-none opacity-50 grayscale')}
         >
-          {LABELS.map((label, index) => (
-            <span
-              key={label}
-              className="absolute right-2 -translate-y-1/2 text-xs leading-none text-muted-foreground"
-              style={{ top: `calc(${index} * ${ROW_HEIGHT})` }}
-            >
-              {label}
-            </span>
-          ))}
-        </div>
-        <div className="min-w-0 flex-1 overflow-x-auto rounded-md border border-border bg-surface">
-          <table
-            aria-label="Time slots for the selected day"
-            className="w-full border-collapse text-left text-sm"
+          <div
+            data-testid="time-gutter"
+            aria-hidden="true"
+            className="relative w-14 shrink-0"
+            style={{ height: `calc(${SLOTS.length} * ${ROW_HEIGHT})` }}
           >
-            <tbody>
-              {rows.map(({ slot, booking, covered }) => (
-                <tr
-                  key={slot.start}
-                  className="border-b border-border last:border-b-0"
-                  style={{ height: ROW_HEIGHT }}
-                >
-                  {booking ? (
-                    <td
-                      rowSpan={rowSpan(booking)}
-                      className="border-l-4 border-accent bg-accent/10 px-4 py-1 align-top"
-                    >
-                      <span className="block text-xs text-text-muted">
-                        {booking.start}–{booking.end}
-                      </span>
-                      {booking.title && (
-                        <span className="block truncate font-medium">{booking.title}</span>
-                      )}
-                      {canModify(booking, clock) && (
-                        <span className="mt-1 flex gap-2">
-                          <Button
-                            type="button"
-                            size="xs"
-                            variant="outline"
-                            aria-label={`Edit booking ${booking.start}–${booking.end}`}
-                            onClick={() => openDialog({ mode: 'edit', booking })}
-                          >
-                            Edit
-                          </Button>
-                          <Button
-                            type="button"
-                            size="xs"
-                            variant="outline"
-                            aria-label={`Delete booking ${booking.start}–${booking.end}`}
-                            onClick={() => openDialog({ mode: 'delete', booking })}
-                          >
-                            Delete
-                          </Button>
+            {LABELS.map((label, index) => (
+              <span
+                key={label}
+                className="absolute right-2 -translate-y-1/2 text-xs leading-none text-muted-foreground"
+                style={{ top: `calc(${index} * ${ROW_HEIGHT})` }}
+              >
+                {label}
+              </span>
+            ))}
+          </div>
+          <div className="min-w-0 flex-1 overflow-x-auto rounded-md border border-border bg-surface">
+            <table
+              aria-label="Time slots for the selected day"
+              className="w-full border-collapse text-left text-sm"
+            >
+              <tbody>
+                {rows.map(({ slot, booking, covered }) => (
+                  <tr
+                    key={slot.start}
+                    className="border-b border-border last:border-b-0"
+                    style={{ height: ROW_HEIGHT }}
+                  >
+                    {booking ? (
+                      <td
+                        rowSpan={rowSpan(booking)}
+                        className="border-l-4 border-accent bg-accent/10 px-4 py-1 align-top"
+                      >
+                        <span className="block text-xs text-text-muted">
+                          {booking.start}–{booking.end}
                         </span>
-                      )}
-                    </td>
-                  ) : covered ? null : (
-                    <td className="px-4">
-                      <span className="sr-only">{slot.start}</span>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                        {booking.title && (
+                          <span className="block truncate font-medium">{booking.title}</span>
+                        )}
+                        {canModify(booking, clock) && (
+                          <span className="mt-1 flex gap-2">
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="outline"
+                              aria-label={`Edit booking ${booking.start}–${booking.end}`}
+                              onClick={() => openDialog({ mode: 'edit', booking })}
+                            >
+                              Edit
+                            </Button>
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="outline"
+                              aria-label={`Delete booking ${booking.start}–${booking.end}`}
+                              onClick={() => openDialog({ mode: 'delete', booking })}
+                            >
+                              Delete
+                            </Button>
+                          </span>
+                        )}
+                      </td>
+                    ) : covered ? null : (
+                      <td className="px-4">
+                        <span className="sr-only">{slot.start}</span>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
