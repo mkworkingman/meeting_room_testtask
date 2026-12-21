@@ -4,7 +4,7 @@ Interface for booking one meeting room. Task spec: `docs/meeting-room-booking-ta
 
 ## Stack
 
-React, Vite, TypeScript (strict), Tailwind CSS, TanStack Query, MSW + localStorage (mock API), Vitest, oxlint.
+React, Vite, TypeScript (strict), Tailwind CSS, shadcn/ui (Radix UI primitives; components in `src/components/ui`), TanStack Query, MSW + localStorage (mock API), Vitest, oxlint.
 
 ## Commands
 

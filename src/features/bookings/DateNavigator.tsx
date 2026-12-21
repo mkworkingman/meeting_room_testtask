@@ -1,10 +1,9 @@
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+
 type DateNavigatorProps = {
   date: string
 }
-
-const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-const buttonClass = `rounded-md border border-border bg-surface px-3 py-2 text-sm text-text hover:border-accent ${focusRing}`
 
 export function DateNavigator({ date }: DateNavigatorProps) {
   return (
@@ -12,44 +11,42 @@ export function DateNavigator({ date }: DateNavigatorProps) {
       <label htmlFor="date" className="text-sm font-medium text-text">
         Date
       </label>
-      <button
+      <Button
         type="button"
-        aria-label="Previous day"
-        className={buttonClass}
+        variant="outline"
         onClick={() => {
           // TODO: replace with real handler in hooks step
           // oxlint-disable-next-line no-console
           console.log('previous day')
         }}
       >
-        ←
-      </button>
-      <input
+        Prev. day
+      </Button>
+      <Input
         id="date"
         type="date"
         defaultValue={date}
-        className={`rounded-md border border-border bg-surface px-3 py-2 text-sm text-text ${focusRing}`}
+        className="w-auto"
         onChange={(event) => {
           // TODO: replace with real handler in hooks step
           // oxlint-disable-next-line no-console
           console.log('date changed', event.target.value)
         }}
       />
-      <button
+      <Button
         type="button"
-        aria-label="Next day"
-        className={buttonClass}
+        variant="outline"
         onClick={() => {
           // TODO: replace with real handler in hooks step
           // oxlint-disable-next-line no-console
           console.log('next day')
         }}
       >
-        →
-      </button>
-      <button
+        Next. day
+      </Button>
+      <Button
         type="button"
-        className={buttonClass}
+        variant="outline"
         onClick={() => {
           // TODO: replace with real handler in hooks step
           // oxlint-disable-next-line no-console
@@ -57,7 +54,7 @@ export function DateNavigator({ date }: DateNavigatorProps) {
         }}
       >
         Today
-      </button>
+      </Button>
     </div>
   )
 }
